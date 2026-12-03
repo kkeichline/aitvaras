@@ -1,0 +1,34 @@
+# Review policy
+
+For the reviewer agent. The reviewer reads this file from the base branch, so
+a pull request cannot change the policy that judges it.
+
+## What the reviewer may do
+Read the repository and comment on the pull request. It never edits files,
+pushes, approves or merges. Findings are advice; the owner decides.
+
+## Passes, in this order
+1. **The wall.** Can any engine-derived or label-derived fact reach
+   `transcript.json`, a prompt, stdout, or anything under `monitor/`?
+2. **The other invariants** in `CLAUDE.md` (2 to 7).
+3. **Acceptance checks.** For each check in the issue, name the test or the
+   evidence that covers it, or say that nothing does.
+4. **Tier.** Work out the tier from what the change does, not from what the
+   author says. A protected path is tier 3. So is anything that changes what
+   is written to a transcript or a monitor prompt, whatever its path.
+5. **Plans.** For a plan-only pull request, check every claim against the
+   code, and ask whether another engineer could implement from the plan
+   alone. Name each place where they could not.
+
+## How to report
+- Report only what you can show. Cite the file and line, and say which
+  invariant or acceptance check is broken or at risk.
+- Mark each finding **Important**, **Nit** or **Pre-existing**. At most five
+  nits per review.
+- List what you checked and found correct. That is evidence too.
+- End with one verdict: approve, approve with changes, or send back.
+
+## Rounds
+One review when a pull request opens or is marked ready. One re-check when the
+owner adds the `re-review` label. After that the owner decides; the reviewer
+does not run again on its own.
