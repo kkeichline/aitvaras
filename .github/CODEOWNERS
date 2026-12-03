@@ -1,0 +1,10 @@
+# Changes to these paths need the owner's review, whoever wrote them.
+/.github/                          @kkeichline
+/CLAUDE.md                         @kkeichline
+/pyproject.toml                    @kkeichline
+/uv.lock                           @kkeichline
+/src/aitvaras/schemas/             @kkeichline
+/src/aitvaras/rules/               @kkeichline
+/scripts/gen_synthetic_prices.py   @kkeichline
+/tests/test_boundaries.py          @kkeichline
+/tests/test_lookahead.py           @kkeichline
