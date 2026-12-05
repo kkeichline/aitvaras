@@ -11,10 +11,13 @@ set -u
 
 command=$(python3 -c 'import json, sys; print(json.load(sys.stdin).get("tool_input", {}).get("command", ""))' 2>/dev/null) || exit 0
 
-case "$command" in
-  *"git push"* | *"gh pr create"* | *"/pulls "* | *"/pulls -"*) ;;
-  *) exit 0 ;;
-esac
+# Match any git invocation that pushes, including forms with options between
+# the two words such as `git -C dir push` or `git -c key=value push`. A looser
+# match only costs an extra run of the checks. A push made from inside a
+# script is still not seen here; CI is the gate for that.
+if ! printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_-])git([[:space:]]+[^[:space:];|&]+)*[[:space:]]+push([[:space:]]|$)|gh pr create|/pulls([[:space:]]|$)'; then
+  exit 0
+fi
 
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 

@@ -46,7 +46,8 @@ Tests run offline. Never add a test that needs a network call or an API key.
   `tests/test_lookahead.py`). Follow that pattern for new guards.
 - A hook in `.claude/` runs lint, format check and tests before any push or
   new pull request, and blocks it if one fails. Fix the failure; do not go
-  around the hook.
+  around the hook. It runs in local and cloud sessions, not in GitHub
+  Actions, where CI is the check.
 
 ## Protected paths (do not edit unless the issue says tier 3)
 `.github/`, `.claude/`, `CLAUDE.md`, `pyproject.toml`, `uv.lock`, `src/aitvaras/schemas/`,
