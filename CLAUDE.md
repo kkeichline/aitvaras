@@ -31,7 +31,9 @@ Tests run offline. Never add a test that needs a network call or an API key.
 - Start from the issue. Write `docs/changes/<issue>-<slug>/plan.md` first and
   stop for approval before writing code.
 - Write failing tests for the acceptance checks, then the code.
-- Work only on a branch named `agent/<issue>-<slug>`. Never push to `main`.
+- Work only on a branch named `agent/<issue>-<slug>`, or on the
+  `claude/issue-<number>-...` branch the GitHub action creates when it is
+  started from an issue. Never push to `main`.
 - Keep a change inside one package where you can. Say so in the plan if not.
 - A plan is ready when another engineer could implement from it alone. State
   the tier in the plan, worked out from what the change does.
