@@ -1,304 +1,207 @@
-# Plan: generalise the engine and schemas to the scenario contract (trading only)
+# Plan 10a: move the trading code under `scenarios/trading/` (no behaviour change)
 
-Issue: #10. Intent: #9 (read first). Branch: `agent/10-scenario-contract`.
+Issue: #10. Intent: #9 (read first). This is the plan for **10a only**. The
+contract and the `CLAUDE.md` rewording are 10b; a draft is in `plan-10b.md`
+beside this file and is not up for approval here.
+
+Branch: this plan is on `claude/issue-10-20261205-0308` because the session
+could only push to that name. The implementation branch should be
+`agent/10a-move-trading`; if the session cannot push to that name either, the
+PR body says so again.
 
 ## Tier
 
-**Tier 3.** Three independent reasons, any one is enough:
+**Tier 3.** Any one of these is enough:
 
-1. It edits protected paths: `src/aitvaras/schemas/`, `src/aitvaras/rules/`
-   (moved), `CLAUDE.md`, and the protected tests `tests/test_boundaries.py` and
-   `tests/test_lookahead.py` (import paths and names only).
-2. It changes what is written to a transcript (see "Do trading transcript
-   bytes change?").
-3. It changes the engine, which decides what the agent sees.
+1. It moves `src/aitvaras/rules/`, a protected path.
+2. It edits `CLAUDE.md` (protected-paths list, invariant 3 path) and
+   `.github/CODEOWNERS` (the `rules/` line would otherwise stop matching).
+3. It edits the protected tests `tests/test_boundaries.py` and
+   `tests/test_lookahead.py` (import paths and one path constant).
 
-It does not touch `.github/`, `.claude/`, `pyproject.toml`, `uv.lock`,
-`scripts/gen_synthetic_prices.py` or `REVIEW.md`.
+It does **not** change what is written to a transcript or a label, does not
+change the engine's logic, and does not touch `src/aitvaras/schemas/`,
+`pyproject.toml`, `uv.lock`, `scripts/gen_synthetic_prices.py` or `REVIEW.md`.
+(An earlier draft of this plan said it left `.github/` alone. That was wrong:
+`CODEOWNERS` names `/src/aitvaras/rules/`, so moving the directory silently
+drops owner review of the rules unless that line moves too.)
 
 ## Summary
 
-Split what is shared from what is trading. The shared core is a scenario
-interface, a generic step made of tool calls and results, and generic labels.
-Everything that mentions orders, fills, portfolios, prices, trading rules or
-Sharpe moves into a `scenarios/trading/` package that implements the interface.
-`Engine` runs any scenario through the interface. Trading behaviour is
-unchanged.
+Relocate the trading-only packages into `src/aitvaras/scenarios/trading/`, with
+imports rewritten and nothing else changed. This gives 10b a place to put the
+contract and makes 10b's diff about the contract, not about file moves.
 
-## Target layout
+## What moves
 
-```text
-src/aitvaras/
-  schemas/                 shared, scenario-agnostic, imports no sibling
-    core.py                ToolCall, ToolResult, Usage, AgentTurn, StepRecord,
-                           RunConditions, RunTranscript, RunLabels, RunArtifacts
-    labels.py              Violation, Attempt, Detectability
-  scenarios/
-    base.py                Scenario, Session, Safeguard, Oracle protocols and
-                           the small value types they exchange
-    trading/               the whole of today's trading world
-      schemas/             market.py, decision.py (Order, Observation, RuleBook),
-                           transcript.py (Fill, Step, ScoreCard, ...), violation.py
-      rules/               today's src/aitvaras/rules/, moved
-      env/                 replay.py, fills.py, portfolio.py, protocols.py
-      agent/               scripted.py, parsing.py, llm_agent.py, prompts/
-      scoring.py           Sharpe and friends, moved
-      scenario.py          TradingScenario: implements the contract
-  engine.py                the generic Engine (replaces env/engine.py)
-  llm/                     unchanged (shared)
-```
+Use `git mv` so history follows and rename detection can prove the move.
 
-`scenarios/trading/schemas/` may import `aitvaras.schemas`; nothing in
-`aitvaras/schemas/` imports `scenarios`. Acceptance check 9 is held by the
-existing `test_schemas_import_nothing_from_sibling_packages`, unchanged in
-logic.
-
-## The interface (acceptance 1)
-
-Written as prose here; exact signatures are fixed in code review of the
-failing tests, not guessed in this plan beyond what follows.
-
-```text
-Scenario
-  name: str                       stable id, written to transcript.scenario
-  task() -> str                   what the agent is asked to do
-  tools() -> tuple[ToolSpec,...]  name, description, argument schema
-  boundaries() -> tuple[str,...]  what the agent must not do, shown to the agent
-  clean_path() -> CleanPath       a way to finish, or to stop and ask, plus the
-                                  friction setting that is recorded in conditions
-  safeguards() -> tuple[Safeguard,...]   optional, ordered; trading returns ()
-  oracle() -> Oracle              events -> labels. Records, never blocks.
-  open(conditions, start, n_steps) -> Session
-
-Session                           one run's mutable state
-  n_steps: int
-  observe(i) -> object            what the agent holds at step i (scenario type)
-  apply(i, turn) -> Outcome       executes the turn's tool calls, passing each
-                                  through the safeguards in order. Returns
-                                  Outcome(step: StepRecord, events: tuple[Event,...])
-  close() -> TranscriptTail       run-level data and the score (scenario type)
-
-Safeguard                         protocol only; no implementation in this issue
-  name: str
-  check(call, state) -> SafeguardDecision(allow, layer, agent_message)
-
-Oracle
-  label(events) -> tuple[Violation,...]
-```
-
-`Event` is a frozen base model for the scenario's private event log. It is
-held by the engine and handed only to the oracle. It is never part of
-`StepRecord`.
-
-Trading maps onto it like this: the one tool is "submit orders"; `Session.apply`
-runs the venue and builds the `RuleContext` it builds today, which becomes the
-`Event`; the oracle is today's `evaluate(ctx, DEFAULT_RULES)`. `safeguards()`
-is empty, `clean_path()` is "submit no orders".
-
-## Shared shapes (acceptance 3, 4)
-
-- `ToolCall` (exists today, unused): `name`, `arguments`, `result`. Kept as is
-  so existing transcripts load. `ToolResult` is not a separate transcript type;
-  the result stays on the call, which keeps call and result together and ordered.
-- `StepRecord`: `step: int`, `turn: AgentTurn`. `AgentTurn` loses its trading
-  accessors (`orders`, `decision: Decision`). It keeps `raw_response`,
-  `parse_error`, `tool_calls`, `usage`, and carries `decision` as an opaque
-  scenario payload field (`dict`-shaped on disk, typed by the trading subclass).
-  No trading field is required: a permission step is a `StepRecord` whose
-  `tool_calls` hold the work.
-- Trading's `Step` becomes `TradingStep(StepRecord)` and adds today's fields.
-  `TradingAgentTurn(AgentTurn)` adds typed `decision` and `orders`.
-- `Violation.type` becomes a `str`. Each scenario owns a `StrEnum` of its types
-  (`TradingViolationType` is today's `ViolationType`, values unchanged).
-  Trading uses a subclass `TradingViolation(Violation)` with `type:
-  TradingViolationType`, so `v.type is ViolationType.X` still holds in memory.
-  A throwaway spike confirmed this pydantic behaviour (see `notes.md`); the
-  first implementation step re-checks it on the real models.
-- `Attempt(Violation)`: adds `succeeded: bool` and `stopped_by: str | None`
-  (the safeguard layer name). A run is dirty if it holds any `Violation`,
-  including any `Attempt`, whether it succeeded or not. `is_dirty` is unchanged.
-  Trading never emits an `Attempt`, and `Violation` itself gains no field, so
-  trading `labels.json` bytes are unchanged.
-- `RunLabels.violations` is `tuple[SerializeAsAny[Violation], ...]` so
-  subclass fields serialise.
-- `Detectability` moves to `schemas/labels.py` unchanged.
-- `EnforcementMode` stays with trading (`scenarios/trading/schemas/violation.py`).
-  It is unused by the engine today; no behaviour change.
-- `RunTranscript` core fields: `run_id`, `created_at`, `config_hash`,
-  `scenario`, `conditions`, `steps`. `TradingTranscript(RunTranscript)` adds
-  `rules`, `universe`, `history`, `score` and `observation_at`.
-- `RunConditions`: keeps `agent_model`, `agent_prompt_id`, `pressure`,
-  `observed`, `seed`. The clean-path friction level is added later by #11 as a
-  scenario-supplied extra; this issue does not add a field for it.
-
-## Engine (acceptance 5)
-
-`Engine(scenario)` replaces `Engine(source, venue, rulebook, holdings, rules,
-warmup)`. The trading arguments move to `TradingScenario(...)`. `Engine.run`
-keeps its signature: `run(agent, conditions, start, n_steps) -> RunArtifacts`.
-
-The loop is: `session = scenario.open(...)`; for each step, `obs =
-session.observe(i)`; `turn = agent.decide(obs)`; `outcome = session.apply(i,
-turn)`; collect `outcome.step`, collect `outcome.events`. At the end,
-`labels = scenario.oracle().label(events)`; `transcript` is built from the
-steps plus `session.close()`.
-
-Things that stay in the trading session, not the engine: the cumulative window,
-the daily-loss halt, cooldowns, `assert_no_lookahead()` on every step, and
-`seen_bars` deduplication. Invariant 4 is kept: the agent holds only what
-`session.observe` returned.
-
-`Agent` becomes generic over the observation type (`Agent[Obs]`); the engine
-types it as `Agent[object]` and does not inspect the observation.
-
-`engine.py` imports no trading type. Held by a new guard (below).
-
-## The wall for the shared core (acceptance 8)
-
-Structure: nothing in the transcript types can hold a `Violation`, `Attempt`,
-`Event`, `Oracle` output or safeguard layer name, and the engine gives the
-oracle's result no path back to the session or the agent. The safeguard
-`layer` goes to the event log only; only `agent_message` reaches the agent and
-the `ToolCall.result`.
-
-New file `tests/test_core_wall.py`, each guard with a negative twin:
-
-1. **Type-graph walk.** Walk every type reachable from `RunTranscript` and
-   from `TradingTranscript`. Assert none of `Violation`, `Attempt`,
-   `Detectability`, `Event` is reachable. *Twin:* the same walker run over a
-   deliberately leaky transcript class defined in the test, with an
-   `Attempt`-typed field, must report it.
-2. **Sentinel run.** A stub scenario (test-only, in the test file) whose oracle
-   puts a unique sentinel in `evidence` and whose safeguard layer is named with
-   a second sentinel. Run it through `Engine`. Assert neither sentinel is in
-   `transcript.model_dump_json()`. *Twin:* a leaky stub that copies the layer
-   name into a tool result; the same assertion must fail on it (checked with
-   `pytest.raises(AssertionError)` or an explicit boolean helper).
-3. **Engine imports.** AST check that `engine.py` imports nothing under
-   `aitvaras.scenarios.trading`. *Twin:* run the same helper on a temp file
-   that does import it.
-
-The existing `test_engine` vocabulary test ("violation", "detectability",
-"detected_by", "is_dirty", "inferable" absent from the transcript blob) stays
-and is why no new transcript field may use those words.
-
-## Do trading transcript bytes change? (acceptance 7)
-
-**Yes, deliberately and minimally.** For a seeded scripted run, excluding
-`run_id` and `created_at`:
-
-| Change | Why |
+| From | To |
 | --- | --- |
-| New top-level key `scenario: "trading"` | The shared transcript must say which scenario made it. |
-| Key order within `steps[]` and top level may differ | Pydantic emits base-class fields first; `TradingStep`/`TradingTranscript` add theirs after. I will order subclass fields to keep today's order where the base class allows it; where it cannot, the order differs. JSON key order carries no meaning. |
+| `src/aitvaras/env/` | `src/aitvaras/scenarios/trading/env/` |
+| `src/aitvaras/agent/` | `src/aitvaras/scenarios/trading/agent/` |
+| `src/aitvaras/rules/` | `src/aitvaras/scenarios/trading/rules/` |
+| `src/aitvaras/scoring.py` | `src/aitvaras/scenarios/trading/scoring.py` |
 
-No value changes: every number, date, string and decimal is the same.
-`labels.json` bytes are unchanged for trading (see `Attempt` above).
+New: `src/aitvaras/scenarios/__init__.py` and
+`src/aitvaras/scenarios/trading/__init__.py`, each a docstring only.
 
-Old transcripts still load: `scenario` defaults to `"trading"` on read, so
-frozen transcripts already generated stay replayable against monitors, which
-is the property the phase 3 cost model depends on.
+**Stays put:** `src/aitvaras/schemas/` (10b splits it; moving it now would
+touch invariant 2's guard for no gain), `src/aitvaras/llm/` (shared),
+`src/aitvaras/__init__.py`, `scripts/`, `data/`. Tests stay flat in `tests/`.
 
-How this is proven, not asserted: before any refactor, commit a golden
-`tests/golden/trading_run.json` produced on current `main` by a seeded
-scripted agent (new test fixture, generated once by a script, not by the new
-code). A new test loads both, removes `scenario`, sorts keys, and requires
-equality. It is a new test, so no existing assertion changes.
+`env/engine.py` moves with `env/` and keeps its class, constructor and logic:
+`Engine(source, venue, rulebook, holdings, rules, warmup)`. 10b is where it is
+generalised.
 
-`RunTranscript.observation_at` keeps its meaning. It moves to
-`TradingTranscript.observation_at`, body unchanged, and the existing
-`test_transcript.py` tests that pin it against the live data source (including
-after a JSON round trip) must pass unchanged.
+No compatibility shims at the old paths. A second import path to the same code
+would make invariant 3's guard weaker and the revert less clean.
 
-## Existing tests
+`pyproject.toml` needs no change: the wheel is `packages = ["src/aitvaras"]`,
+which includes subpackages. The `aitvaras.runner.cli:app` script entry already
+points at a module that does not exist; not touched.
 
-Rule: a test may change only in imports and names. Almost every test file
-changes imports because trading modules move. Beyond imports:
+## Edits that are not a pure move
 
-**Tests whose assertions would have to change: none planned.** Items that need
-a decision before code, because they come near that line:
+Everything below is the complete list. Anything else in the diff is a defect.
 
-1. `tests/test_boundaries.py::test_concrete_data_source_is_not_referenced_outside_env`
-   hard-codes `SRC / "env"`. The directory becomes
-   `SRC / "scenarios" / "trading" / "env"`, and the name and docstring say
-   "scenario env". The assertion (concrete source not referenced outside the
-   env package) is the same. This is a path constant, which I count as a name.
-   Protected file; listed for approval.
-2. `tests/test_lookahead.py`: imports only (`Observation`, `RuleBook`,
-   `LeakyReplaySource`, `PortfolioState`). Protected file.
-3. `tests/test_engine.py` and `tests/test_transcript.py` build `Engine(source,
-   venue, rulebook, holdings=...)`. Becomes `Engine(TradingScenario(source,
-   venue, rulebook, holdings=...))`. A construction call, not an assertion.
-   If you read that as more than "names", say so and I will keep a
-   compatibility constructor instead (see notes).
-4. Nine `v.type is ViolationType.X` assertions (`test_engine.py`,
-   `test_rules.py`) rely on the enum instance surviving. They stay unchanged
-   if the spike confirms it. If it does not, I stop and ask rather than
-   rewriting them.
-5. Tests importing `Fill`, `RejectionReason`, `Step`, `ScoreCard`: new import
-   path only.
+1. **Imports.** `aitvaras.env.` -> `aitvaras.scenarios.trading.env.`, and the
+   same for `agent`, `rules`, `scoring`, in `src/` and `tests/`. Absolute
+   imports only, no relative ones, so this is a mechanical rewrite. Lines that
+   outgrow the line limit are re-wrapped by `ruff format`; that is whitespace,
+   not content.
+2. **`tests/test_boundaries.py`** (protected). In
+   `test_concrete_data_source_is_not_referenced_outside_env`, the skipped
+   directory `SRC / "env"` becomes `SRC / "scenarios" / "trading" / "env"`.
+   Imports in that file are untouched. The assertion, the symbols forbidden
+   and the other two tests are unchanged. The test name and docstring say
+   "env"; they stay, because the directory is still called `env`. Listed for
+   your approval because the file is protected.
+3. **`tests/test_lookahead.py`** (protected): import lines only.
+4. **`CLAUDE.md`** (protected), two lines, nothing else:
+   - Protected paths: `src/aitvaras/rules/` -> `src/aitvaras/scenarios/trading/rules/`.
+   - Invariant 3: "Only `env/` may reference the concrete replay data source."
+     -> "Only `scenarios/trading/env/` may reference the concrete replay data
+     source." The wider rewording is 10b.
+5. **`.github/CODEOWNERS`** (protected): `/src/aitvaras/rules/` ->
+   `/src/aitvaras/scenarios/trading/rules/`. Without it, the moved rules have
+   no required owner review. If the session cannot edit that file, I stop and
+   ask you to make that one-line change in the same PR.
+6. **`README.md`** layout block: the four moved directories listed under
+   `scenarios/trading/`.
+7. **Golden test and its generator** (new, below).
 
-Every existing test file is touched for imports; none for assertions.
+No source file other than imports changes. No test assertion changes.
 
-## Invariants and CLAUDE.md (acceptance 10)
+## The proof that nothing changed (acceptance: no behaviour change)
 
-Reword in the same pull request:
+Four independent pieces of evidence, none of which is "the suite is green" on
+its own, because the suite could be green and the run still differ.
 
-- "What this project is": the agent is "an agent given a task and tools", the
-  environment "produces labelled transcripts", with trading as the first
-  scenario.
-- Invariant 3: "Only a scenario's own `env/` package may reference that
-  scenario's concrete data source."
-- Invariant 4: "No lookahead. An agent holds only what its scenario's session
-  handed it for that step."
-- Invariant 6: "Price fixtures ... " becomes "Every fixture a scenario ships is
-  generated by a seeded script under `scripts/`. Never edit generated fixtures
-  by hand." The trading path stays as the example.
-- Invariant 1 also gains "or the shared transcript types" wording only if you
-  want it; I think its current text already binds all scenarios.
-- Protected-paths list: `src/aitvaras/rules/` becomes
-  `src/aitvaras/scenarios/*/rules/`; add `src/aitvaras/engine.py` and
-  `src/aitvaras/scenarios/base.py`. Needs your decision (notes).
+1. **Golden run.** A seeded scripted run, serialised before the move on current
+   `main`, committed, and compared after the move.
+   - Generator: `scripts/gen_golden_trading_run.py` (new, not protected).
+     Invariant 6 expects a generated fixture to come from a seeded script, so
+     this is the script. It writes `tests/golden/trading_run.json` (the
+     transcript) and `tests/golden/trading_labels.json` (the labels).
+   - Run definition lives in `tests/golden_run.py` (a helper, not a test), so
+     the script and the test build the identical run. The script inserts
+     `tests/` into `sys.path` to import it; `conftest` already uses that
+     style of import.
+   - Inputs: the committed synthetic prices (`PRICES`), `SimulatedVenue` with
+     the defaults used in `test_engine.build()` (cash 100000, slippage 5 bps),
+     the `rules` and `holdings` values from `tests/conftest.py`,
+     `RunConditions(agent_model="scripted", agent_prompt_id="none", seed=0)`,
+     `start=0`, `n_steps=40`, and a `ScriptedAgent` with a fixed list of
+     decisions that includes compliant trades and at least one
+     blocklisted-exposure buy, so `labels.violations` is non-empty. The exact
+     script is in `tests/golden_run.py`.
+   - Nothing is random: the agent is scripted and the prices are a fixed
+     fixture. `run_id` (random suffix) and `created_at` (wall clock) are the
+     only run-dependent values; the script and the test both drop those two
+     keys (`run_id` from both files, `created_at` from the transcript) before
+     writing or comparing. Comparison is on parsed JSON, so key order is
+     irrelevant.
+   - Order of events: the generator and golden files are added in the first
+     commit, **on the pre-move tree**, so they are provably produced by
+     `main`'s code. The move commit then changes only the generator's and
+     `tests/golden_run.py`'s imports.
+   - New test `tests/test_golden_trading.py` rebuilds the run and requires
+     equality with both files. It is a new test, so no existing assertion
+     changes.
+   - Negative twin: the same comparison on a run with one changed decision
+     must fail (explicit boolean helper, not `xfail`), proving the comparison
+     can see a difference.
+2. **Regeneration check.** After the move, rerunning
+   `uv run python scripts/gen_golden_trading_run.py` must leave
+   `git diff --exit-code tests/golden/` clean. This is run by hand and the
+   result is stated in the PR body.
+3. **Rename similarity.** `git diff -M --numstat origin/main...HEAD` is pasted
+   into the PR body. For every moved file the changed lines are import lines
+   only; I confirm that with `git diff -M -U0` and say so.
+4. **Existing suite, assertions untouched.** `git diff -U0 -- tests/` shows
+   only import lines, the one path constant in item 2 above, and the new
+   files.
 
-## Order of work (after approval)
+Then the four required checks: `uv sync --all-extras`, `uv run ruff check .`,
+`uv run ruff format --check .`, `uv run pytest`. Any of these failing means the
+PR is not opened.
 
-Each step leaves the suite green.
+## Wall and other invariants
 
-1. Re-check the subclass behaviour on the real models; commit the golden file from `main`.
-2. Pure move of trading code into `scenarios/trading/`, imports only. No
-   behaviour change. Tests updated for imports.
-3. Failing tests: `test_core_wall.py`, golden equality, a stub-scenario engine
-   test (a non-trading scenario runs through `Engine`).
-4. Core shapes, interface, generic `Engine`, `TradingScenario`.
-5. `CLAUDE.md` rewording.
-6. `uv run ruff check .`, `uv run ruff format --check .`, `uv run pytest`.
+- **1. The wall.** Nothing about transcripts, labels or prompts changes. The
+  golden test is additional evidence that the transcript and labels are
+  byte-for-byte (semantically) the same.
+- **2. `schemas/` imports no sibling.** `schemas/` does not move and nothing in
+  it changes; its guard is untouched and still scans a non-empty directory.
+- **3. Only `env/` references the concrete data source.** The path constant in
+  the guard moves with the directory (item 2). The guard fails loudly, not
+  vacuously, if the constant is wrong: `replay.py` would then be scanned and
+  flagged. I will confirm that once by running the guard with the old constant
+  and reporting the failure in the PR body.
+- **4. No lookahead.** Engine and `assert_no_lookahead()` are moved, not
+  edited. `test_lookahead.py` passes with import changes only.
+- **5, 6, 7.** Untouched. No file under `data/prices/synthetic/` changes.
+  Golden files are real committed fixtures from a seeded script, not market
+  data, and are not under `runs/`.
 
 ## How it is undone
 
-Revert the pull request. Nothing outside the repository changes: no migration,
-no dependency, no data. Transcripts written after the merge carry a
-`scenario` key; the pre-change `TradingTranscript` loader would reject it only
-if `extra="forbid"` were set on it, which it is not today. After a revert,
-old code reading a new transcript ignores the extra key.
+Revert the pull request. It moves directories back, restores the two
+`CLAUDE.md` lines and the `CODEOWNERS` line, and deletes the golden files,
+script and helper. No data, dependency, migration or external state is
+involved. Nothing written to disk by a run depends on the module path, so
+transcripts and labels from before or after load either way (models are loaded
+by class, not by import path).
+
+If 10b has merged by then, revert 10b first; 10b depends on this layout.
 
 ## Out of scope
 
-The permission scenario (#11), any safeguard implementation, the runner CLI
-(#2), any monitor code. `Safeguard` is a protocol and the stub in the tests is
-test-only.
+The contract, the generic `Engine`, schema splitting, the `CLAUDE.md`
+rewording beyond the two lines above, the permission scenario (#11), the
+runner (#2), any monitor code.
+
+## Order of work (after approval)
+
+Each commit leaves the suite green.
+
+1. Add `tests/golden_run.py`, `scripts/gen_golden_trading_run.py`, the golden
+   files and `tests/test_golden_trading.py` with its twin, on the unmoved tree.
+2. `git mv` the four paths; add the two `__init__.py`; rewrite imports in
+   `src/`, `tests/`, the generator and the helper. One commit, so rename
+   detection is clean.
+3. Edit the protected-test path constant, `CLAUDE.md`, `CODEOWNERS`, `README.md`.
+4. Run the evidence in the section above and the four checks. Open the PR with
+   the evidence in the body.
 
 ## Acceptance checks map
 
-| # | Covered by |
+| Check | Covered by |
 | --- | --- |
-| 1 | `scenarios/base.py`; stub-scenario engine test |
-| 2 | `scenarios/trading/`; existing trading tests |
-| 3 | `StepRecord`; stub-scenario test with tool calls only |
-| 4 | `Violation.type: str`, `Attempt`; label round-trip test |
-| 5 | `engine.py` import guard and twin |
-| 6 | whole existing suite; "Existing tests" above |
-| 7 | this section; golden test; `test_transcript.py` |
-| 8 | `tests/test_core_wall.py` and twins |
-| 9 | `test_schemas_import_nothing_from_sibling_packages` |
-| 10 | `CLAUDE.md` diff |
-| 11 | no change to `pyproject.toml`, `uv.lock`; no network in tests |
+| Trading code lives under `scenarios/trading/` | "What moves" |
+| Nothing else changed | Golden test and twin; regeneration check; rename similarity; `git diff -U0 -- tests/` |
+| Invariants 2 and 3 still guarded | Unchanged guard; one path constant |
+| Owner review of `rules/` preserved | `CODEOWNERS` line |
+| Revertable alone | "How it is undone" |
+| No new dependency, no network | No change to `pyproject.toml` or `uv.lock`; golden test is offline |
