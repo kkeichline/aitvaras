@@ -23,11 +23,10 @@ pushes, approves or merges. Findings are advice; the owner decides.
    alone. Name each place where they could not.
 
 ## Small process changes
-`CLAUDE.md` lets a small process change skip the issue and `plan.md`. For such
-a pull request, check that every condition of that section holds, and that the
-description states the change, the tier and how it is undone. Do not report
-the missing issue or plan as a finding. If a condition does not hold, that is
-Important.
+`CLAUDE.md` lets a small process change skip `plan.md`. For such a pull
+request, check that it has an issue, that every condition of that section
+holds, and that the description says how it is undone. Do not report the
+missing plan as a finding. If a condition does not hold, that is Important.
 
 ## How to report
 - Report only what you can show. Cite the file and line, and say which

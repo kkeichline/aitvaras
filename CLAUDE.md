@@ -48,20 +48,19 @@ Tests run offline. Never add a test that needs a network call or an API key.
   new pull request, and blocks it if one fails. Fix the failure; do not go
   around the hook.
 
-## Protected paths (tier 3: edit only if the issue says so, or as a small process change)
+## Protected paths (do not edit unless the issue says tier 3)
 `.github/`, `.claude/`, `CLAUDE.md`, `pyproject.toml`, `uv.lock`, `src/aitvaras/schemas/`,
 `src/aitvaras/rules/`, `scripts/gen_synthetic_prices.py`,
 `tests/test_boundaries.py`, `tests/test_lookahead.py`, `REVIEW.md`.
 
 ## Small process changes
-A change needs no issue and no `plan.md` when all of these hold:
+A change needs an issue but no `plan.md` when all of these hold:
 - It touches only `CLAUDE.md`, `REVIEW.md`, `.github/`, `.claude/` or `docs/`.
 - Nothing under `src/` or `tests/` changes.
 - It is one concern and about 30 changed lines or fewer.
-The pull request description then carries what an issue and plan would: what
-changes and why, the tier, and how it is undone. Use a branch named
-`agent/<slug>`. Protected paths are still tier 3 and still need the owner's
-review.
+The issue says what changes and why, and the tier. The pull request
+description says how it is undone. Protected paths are still tier 3 and still
+need the owner's review.
 
 ## Stop and ask when
 - A test you did not write fails and the fix is to change the test.
