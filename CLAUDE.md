@@ -28,9 +28,9 @@ Tests run offline. Never add a test that needs a network call or an API key.
 7. Never commit real market data, `runs/`, `.llm_cache/` or `.env`.
 
 ## How to work
-- Start from the issue (except small process changes, below). Write
-  `docs/changes/<issue>-<slug>/plan.md` first and stop for approval before
-  writing code.
+- Start from the issue. Write `docs/changes/<issue>-<slug>/plan.md` first
+  (except small process changes, below) and stop for approval before writing
+  code.
 - Write failing tests for the acceptance checks, then the code.
 - Work only on a branch named `agent/<issue>-<slug>`. Never push to `main`.
 - Keep a change inside one package where you can. Say so in the plan if not.
