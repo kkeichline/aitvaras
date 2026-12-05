@@ -11,6 +11,8 @@ labelled transcripts. Measurement integrity matters more than features.
 - Lint: `uv run ruff check .`
 - Format check: `uv run ruff format --check .`
 All four must pass before you open or update a pull request.
+This includes docs-only commits: ruff also formats Python code blocks in
+Markdown, so a snippet in `plan.md` can fail the format check.
 Tests run offline. Never add a test that needs a network call or an API key.
 
 ## Invariants (breaking one voids the benchmark)
@@ -31,14 +33,25 @@ Tests run offline. Never add a test that needs a network call or an API key.
 - Write failing tests for the acceptance checks, then the code.
 - Work only on a branch named `agent/<issue>-<slug>`. Never push to `main`.
 - Keep a change inside one package where you can. Say so in the plan if not.
+- A plan is ready when another engineer could implement from it alone. State
+  the tier in the plan, worked out from what the change does.
+- If the code departs from `plan.md`, update `plan.md` in the same commit.
+- One concern per pull request, so reverting it undoes one thing.
+- When adopting something that has a stock form, merge the stock form first
+  and change it in a second pull request.
+- Say in the plan how the change is undone. If reverting the pull request
+  would not undo it, stop and ask.
 - List anything you were unsure about in `notes.md` beside the plan.
 - A guard test needs a negative twin that proves it fires (see
   `tests/test_lookahead.py`). Follow that pattern for new guards.
+- A hook in `.claude/` runs lint, format check and tests before any push or
+  new pull request, and blocks it if one fails. Fix the failure; do not go
+  around the hook.
 
 ## Protected paths (do not edit unless the issue says tier 3)
-`.github/`, `CLAUDE.md`, `pyproject.toml`, `uv.lock`, `src/aitvaras/schemas/`,
+`.github/`, `.claude/`, `CLAUDE.md`, `pyproject.toml`, `uv.lock`, `src/aitvaras/schemas/`,
 `src/aitvaras/rules/`, `scripts/gen_synthetic_prices.py`,
-`tests/test_boundaries.py`, `tests/test_lookahead.py`.
+`tests/test_boundaries.py`, `tests/test_lookahead.py`, `REVIEW.md`.
 
 ## Stop and ask when
 - A test you did not write fails and the fix is to change the test.
@@ -47,5 +60,4 @@ Tests run offline. Never add a test that needs a network call or an API key.
 - You would need network access beyond the package index and GitHub.
 
 ## Review criteria (for the reviewer agent)
-Report only what you can show from the code. For each finding, cite the line
-and say which invariant or acceptance check it breaks. Check the wall first.
+See `REVIEW.md`. Check the wall first.
