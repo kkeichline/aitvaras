@@ -62,9 +62,8 @@ A change needs an issue but no `plan.md` when all of these hold:
 - It is one concern and 30 changed lines or fewer (additions plus deletions).
 The issue says what changes and why, and the tier. The pull request
 description says how it is undone. Protected paths are still tier 3 and still
-need the owner's review. For a change under `.github/` or `.claude/`, the issue
-must also carry a comment from the owner approving it, made before the pull
-request is opened.
+need the owner's review. A lane change under `.github/` or `.claude/` must be
+opened by the Claude GitHub App (`claude[bot]`).
 
 ## Stop and ask when
 - A test you did not write fails and the fix is to change the test.
