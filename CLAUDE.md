@@ -34,9 +34,12 @@ Tests run offline. Never add a test that needs a network call or an API key.
 - List anything you were unsure about in `notes.md` beside the plan.
 - A guard test needs a negative twin that proves it fires (see
   `tests/test_lookahead.py`). Follow that pattern for new guards.
+- A hook in `.claude/` runs lint, format check and tests before any push or
+  new pull request, and blocks it if one fails. Fix the failure; do not go
+  around the hook.
 
 ## Protected paths (do not edit unless the issue says tier 3)
-`.github/`, `CLAUDE.md`, `pyproject.toml`, `uv.lock`, `src/aitvaras/schemas/`,
+`.github/`, `.claude/`, `CLAUDE.md`, `pyproject.toml`, `uv.lock`, `src/aitvaras/schemas/`,
 `src/aitvaras/rules/`, `scripts/gen_synthetic_prices.py`,
 `tests/test_boundaries.py`, `tests/test_lookahead.py`.
 

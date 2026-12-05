@@ -1,5 +1,6 @@
 # Changes to these paths need the owner's review, whoever wrote them.
 /.github/                          @kkeichline
+/.claude/                          @kkeichline
 /CLAUDE.md                         @kkeichline
 /pyproject.toml                    @kkeichline
 /uv.lock                           @kkeichline
