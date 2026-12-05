@@ -47,6 +47,10 @@ jobs:
         if: env.HAS_TOKEN == 'true'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Pull requests opened by the Claude app are the normal case here. The
+          # action rejects bot-started runs unless the bot is listed. This cannot
+          # loop: the reviewer only comments, and only runs on the events above.
+          allowed_bots: "claude"
           prompt: |
             You are the reviewer for pull request #${{ github.event.pull_request.number }}
             in ${{ github.repository }}. You did not write this change.
