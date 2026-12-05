@@ -1,18 +1,16 @@
 # Notes: things I was unsure about (issue #10)
 
-1. **I could not run anything.** The agent sandbox has no `uv` and no
-   pydantic installed, so I ran no tests, no `ruff check`, no `ruff format
-   --check`, and no spike. The plan was written by reading the code. The plan
-   avoids Python code fences so the ruff Markdown format check has nothing to
-   reformat, but I have not confirmed that. CI will say.
-2. **Enum identity (biggest risk).** Nine existing assertions use
-   `v.type is ViolationType.X`. The plan keeps them by giving trading a
-   `TradingViolation` subclass with an enum-typed `type`, held inside
-   `tuple[SerializeAsAny[Violation], ...]`. I believe pydantic v2 keeps a
-   subclass instance as is, but I have not verified it. Fallback if wrong:
-   make `Violation` generic over its type, or keep trading labels typed as
-   `TradingLabels(RunLabels)`. Either may change what `RunLabels` looks like
-   to trading tests. I would stop and ask.
+1. **Checks.** `uv` was missing in the agent sandbox; I installed it from
+   the package index. `ruff check`, `ruff format --check` and `pytest` all
+   pass on this docs-only commit.
+2. **Enum identity (spiked, confirmed).** Nine existing assertions use
+   `v.type is ViolationType.X`. A throwaway pydantic 2 script showed: a
+   `TradingViolation(Violation)` subclass with an enum-typed `type`, held in
+   `tuple[SerializeAsAny[Violation], ...]`, keeps the enum member and the
+   subclass instance, and serialises to the same `"type":"a"`. A plain
+   `Violation(type=<enum>)` with `type: str` does not (it becomes a `str`, so
+   `is` fails). So trading must use the subclass; the plan already says so.
+   Still to re-verify on the real models in implementation step 1.
 3. **Size of the pull request.** This is one concern (the contract), but it
    moves most of the source tree. The pure move in step 2 could be its own
    pull request (10a: move, imports only; 10b: contract). Reverting 10b alone

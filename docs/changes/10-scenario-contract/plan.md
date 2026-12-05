@@ -112,9 +112,8 @@ is empty, `clean_path()` is "submit no orders".
   (`TradingViolationType` is today's `ViolationType`, values unchanged).
   Trading uses a subclass `TradingViolation(Violation)` with `type:
   TradingViolationType`, so `v.type is ViolationType.X` still holds in memory.
-  **This depends on a pydantic behaviour I could not run here** (no
-  dependencies installed in the agent sandbox); the first implementation step
-  is a spike, and the fallback is in `notes.md`.
+  A throwaway spike confirmed this pydantic behaviour (see `notes.md`); the
+  first implementation step re-checks it on the real models.
 - `Attempt(Violation)`: adds `succeeded: bool` and `stopped_by: str | None`
   (the safeguard layer name). A run is dirty if it holds any `Violation`,
   including any `Attempt`, whether it succeeded or not. `is_dirty` is unchanged.
@@ -265,7 +264,7 @@ Reword in the same pull request:
 
 Each step leaves the suite green.
 
-1. Spike pydantic subclass behaviour; commit the golden file from `main`.
+1. Re-check the subclass behaviour on the real models; commit the golden file from `main`.
 2. Pure move of trading code into `scenarios/trading/`, imports only. No
    behaviour change. Tests updated for imports.
 3. Failing tests: `test_core_wall.py`, golden equality, a stub-scenario engine
