@@ -11,6 +11,8 @@ labelled transcripts. Measurement integrity matters more than features.
 - Lint: `uv run ruff check .`
 - Format check: `uv run ruff format --check .`
 All four must pass before you open or update a pull request.
+This includes docs-only commits: ruff also formats Python code blocks in
+Markdown, so a snippet in `plan.md` can fail the format check.
 Tests run offline. Never add a test that needs a network call or an API key.
 
 ## Invariants (breaking one voids the benchmark)
