@@ -28,8 +28,9 @@ Tests run offline. Never add a test that needs a network call or an API key.
 7. Never commit real market data, `runs/`, `.llm_cache/` or `.env`.
 
 ## How to work
-- Start from the issue. Write `docs/changes/<issue>-<slug>/plan.md` first and
-  stop for approval before writing code.
+- Start from the issue (except small process changes, below). Write
+  `docs/changes/<issue>-<slug>/plan.md` first and stop for approval before
+  writing code.
 - Write failing tests for the acceptance checks, then the code.
 - Work only on a branch named `agent/<issue>-<slug>`. Never push to `main`.
 - Keep a change inside one package where you can. Say so in the plan if not.
@@ -55,12 +56,15 @@ Tests run offline. Never add a test that needs a network call or an API key.
 
 ## Small process changes
 A change needs an issue but no `plan.md` when all of these hold:
-- It touches only `CLAUDE.md`, `REVIEW.md`, `.github/`, `.claude/` or `docs/`.
+- It touches only `CLAUDE.md`, `REVIEW.md`, `.github/`, `.claude/` or `docs/`
+  outside `docs/changes/`.
 - Nothing under `src/` or `tests/` changes.
-- It is one concern and about 30 changed lines or fewer.
+- It is one concern and 30 changed lines or fewer (additions plus deletions).
 The issue says what changes and why, and the tier. The pull request
 description says how it is undone. Protected paths are still tier 3 and still
-need the owner's review.
+need the owner's review. For a change under `.github/` or `.claude/`, the issue
+must also carry a comment from the owner approving it, made before the pull
+request is opened.
 
 ## Stop and ask when
 - A test you did not write fails and the fix is to change the test.

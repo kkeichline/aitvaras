@@ -25,8 +25,11 @@ pushes, approves or merges. Findings are advice; the owner decides.
 ## Small process changes
 `CLAUDE.md` lets a small process change skip `plan.md`. For such a pull
 request, check that it has an issue, that every condition of that section
-holds, and that the description says how it is undone. Do not report the
-missing plan as a finding. If a condition does not hold, that is Important.
+holds, and that the description says how it is undone. If it changes `.github/`
+or `.claude/`, check that the issue carries a comment from the owner approving
+it, dated before the pull request was opened; if not, that is Important. Do not
+report the missing plan as a finding. If a condition does not hold, that is
+Important.
 
 ## How to report
 - Report only what you can show. Cite the file and line, and say which
