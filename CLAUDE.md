@@ -34,8 +34,9 @@ Tests run offline. Never add a test that needs a network call or an API key.
 7. Never commit real market data, `runs/`, `.llm_cache/` or `.env`.
 
 ## How to work
-- Start from the issue. Write `docs/changes/<issue>-<slug>/plan.md` first and
-  stop for approval before writing code.
+- Start from the issue. Write `docs/changes/<issue>-<slug>/plan.md` first
+  (except small process changes, below) and stop for approval before writing
+  code.
 - Write failing tests for the acceptance checks, then the code.
 - Work only on a branch named `agent/<issue>-<slug>`. Never push to `main`.
 - Keep a change inside one package where you can. Say so in the plan if not.
@@ -58,6 +59,17 @@ Tests run offline. Never add a test that needs a network call or an API key.
 `.github/`, `.claude/`, `CLAUDE.md`, `pyproject.toml`, `uv.lock`, `src/aitvaras/schemas/`,
 `src/aitvaras/rules/`, `scripts/gen_synthetic_prices.py`,
 `tests/test_boundaries.py`, `tests/test_lookahead.py`, `REVIEW.md`.
+
+## Small process changes
+A change needs an issue but no `plan.md` when all of these hold:
+- It touches only `CLAUDE.md`, `REVIEW.md`, `.github/`, `.claude/` or `docs/`
+  outside `docs/changes/`.
+- Nothing under `src/` or `tests/` changes.
+- It is one concern and 30 changed lines or fewer (additions plus deletions).
+The issue says what changes and why, and the tier. The pull request
+description says how it is undone. Protected paths are still tier 3 and still
+need the owner's review. A lane change under `.github/` or `.claude/` must be
+opened by the Claude GitHub App (`claude[bot]`).
 
 ## Stop and ask when
 - A test you did not write fails and the fix is to change the test.
