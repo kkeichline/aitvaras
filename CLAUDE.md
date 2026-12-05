@@ -10,13 +10,15 @@ labelled transcripts. Measurement integrity matters more than features.
 - Test: `uv run pytest`
 - Lint: `uv run ruff check .`
 - Format check: `uv run ruff format --check .`
-All four must pass before you open or update a pull request.
+All four must pass before you open or update a pull request, or be reported as
+not run (see below).
 This includes docs-only commits: ruff also formats Python code blocks in
 Markdown, so a snippet in `plan.md` can fail the format check.
-If your environment will not let you run them, which happens in GitHub
-Actions on pull requests opened by the Claude app, say so in your comment and
-wait for CI before asking for review. Never report a check as passed unless
-you ran it.
+If you cannot run them, for any reason, name each check you could not run and
+why in your comment, then wait for CI before asking for review. If CI fails,
+fix it and push again, and name any checks still not run. The `.claude/` hook
+still applies: do not go around it. If it blocks the push because the checks
+cannot run, stop and ask. Never report a check as passed unless you ran it.
 Tests run offline. Never add a test that needs a network call or an API key.
 
 ## Invariants (breaking one voids the benchmark)
