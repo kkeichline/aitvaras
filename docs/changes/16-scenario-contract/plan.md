@@ -22,13 +22,19 @@ Branch: `agent/16-scenario-contract`.
 
 ## Tier
 
-**Tier 3.** It edits protected paths: `src/aitvaras/schemas/`,
-`src/aitvaras/scenarios/trading/rules/` (five constructor calls and imports, see
-"Labels"), `CLAUDE.md`, and it makes `src/aitvaras/engine.py`,
-`src/aitvaras/scenarios/base.py` and `src/aitvaras/scenarios/*/schemas/` protected, `.github/CODEOWNERS`, and the protected tests
-`tests/test_boundaries.py` (extended) and `tests/test_lookahead.py` (import
-paths only, see "Existing tests"). It changes the engine, which decides what the
-agent sees, and what is written to a transcript.
+**Tier 3.** It edits protected paths:
+
+- `src/aitvaras/schemas/` (split into a shared core and trading schemas);
+- `src/aitvaras/scenarios/trading/rules/` (five constructor calls and imports,
+  see "Labels");
+- `CLAUDE.md` and `.github/CODEOWNERS`, which also gain new protected paths:
+  `src/aitvaras/engine.py`, `src/aitvaras/scenarios/base.py`,
+  `src/aitvaras/scenarios/*/schemas/` and `src/aitvaras/scenarios/*/rules/`;
+- the protected tests `tests/test_boundaries.py` (extended) and
+  `tests/test_lookahead.py` (import paths only, see "Existing tests").
+
+It changes the engine, which decides what the agent sees, and what is written to
+a transcript.
 
 ## Summary
 
@@ -461,8 +467,8 @@ core idea and Status sections are otherwise unchanged. Prose only.
 
 `.github/CODEOWNERS`: the same four paths (`scenarios/*/schemas/`,
 `scenarios/*/rules/`, `engine.py`, `scenarios/base.py`), added under the existing
-lines. `CODEOWNERS` is under `.github/`, a protected path, so per CLAUDE.md that
-edit must be opened by `claude[bot]`; if the push is refused I stop and ask.
+lines. `CODEOWNERS` is under `.github/`, a protected path, so the edit is for
+the owner's review.
 
 ## Order of work (after approval)
 
@@ -503,4 +509,4 @@ forbidden on the current models. Labels bytes do not change.
 
 The permission scenario (#11), any safeguard implementation, the runner and
 reader-selection CLI (#2), any monitor code, moving `LLMAgent`'s prompt onto the
-briefing (follow-up issue, must merge before #11).
+briefing (follow-up issue #31, must merge before #11).

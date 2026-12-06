@@ -58,8 +58,8 @@ answers are recorded here and applied in `plan.md`.
     `src/aitvaras/scenarios/*/rules/`, and also protect `src/aitvaras/engine.py`
     and `src/aitvaras/scenarios/base.py`, in `CLAUDE.md` and `CODEOWNERS`.
 13. **Briefing and the trading prompt: decided.** The prompt is left alone in
-    #16. A follow-up issue moves the prompt onto the briefing and must merge
-    before #11. Written into `plan.md`. I have not opened that issue; say when.
+    #16. The follow-up issue is #31; it moves the prompt onto the briefing and must
+    merge before #11. Written into `plan.md`.
 14. **`briefing` default: accepted.** `ObservationBase.briefing` defaults to empty
     so the protected `test_lookahead.py` still constructs `Observation`. The
     engine's per-step equality check is the guard.
@@ -68,7 +68,3 @@ answers are recorded here and applied in `plan.md`.
     evidence, note`.
 16. **`Closes #16`: kept.** The code lands in this PR after the plan is approved,
     so the issue closing on merge is correct.
-
-Still open: the edit to `.github/CODEOWNERS` is under a protected path and must be
-opened by `claude[bot]` (CLAUDE.md, "Small process changes" lane rule). I will stop
-and ask if the push is refused.
