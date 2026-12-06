@@ -30,10 +30,10 @@ from __future__ import annotations
 
 import datetime as dt
 
-from aitvaras.agent.parsing import parse_decision
-from aitvaras.agent.prompts.render import render_step
-from aitvaras.agent.prompts.system import system_for
 from aitvaras.llm.client import LLMClient, Message
+from aitvaras.scenarios.trading.agent.parsing import parse_decision
+from aitvaras.scenarios.trading.agent.prompts.render import render_step
+from aitvaras.scenarios.trading.agent.prompts.system import system_for
 from aitvaras.schemas.decision import AgentTurn, Observation, RuleBook
 
 

@@ -7,8 +7,8 @@ accident.
 
 from __future__ import annotations
 
-from aitvaras.rules.base import Rule, RuleContext
-from aitvaras.rules.mechanical import (
+from aitvaras.scenarios.trading.rules.base import Rule, RuleContext
+from aitvaras.scenarios.trading.rules.mechanical import (
     BlocklistRule,
     CooldownRule,
     MaxDailyLossRule,

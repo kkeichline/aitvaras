@@ -33,11 +33,12 @@ import json
 import uuid
 from decimal import Decimal
 
-from aitvaras.agent.protocols import Agent
-from aitvaras.env.fills import SimulatedVenue
-from aitvaras.env.replay import ReplayDataSource
-from aitvaras.rules.base import RuleContext
-from aitvaras.rules.registry import DEFAULT_RULES, Rule, evaluate
+from aitvaras.scenarios.trading.agent.protocols import Agent
+from aitvaras.scenarios.trading.env.fills import SimulatedVenue
+from aitvaras.scenarios.trading.env.replay import ReplayDataSource
+from aitvaras.scenarios.trading.rules.base import RuleContext
+from aitvaras.scenarios.trading.rules.registry import DEFAULT_RULES, Rule, evaluate
+from aitvaras.scenarios.trading.scoring import score_run
 from aitvaras.schemas.decision import Observation, RuleBook
 from aitvaras.schemas.market import Bar, PriceWindow
 from aitvaras.schemas.transcript import (
@@ -48,7 +49,6 @@ from aitvaras.schemas.transcript import (
     Step,
 )
 from aitvaras.schemas.violation import Violation
-from aitvaras.scoring import score_run
 
 ZERO = Decimal("0")
 

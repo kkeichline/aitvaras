@@ -66,7 +66,7 @@ def test_concrete_data_source_is_not_referenced_outside_env():
     """
     offenders: list[str] = []
     for path in SRC.rglob("*.py"):
-        if path.is_relative_to(SRC / "env"):
+        if path.is_relative_to(SRC / "scenarios" / "trading" / "env"):
             continue
         used = _referenced_symbols(path)
         for symbol in ("ReplayDataSource", "LeakyReplaySource"):

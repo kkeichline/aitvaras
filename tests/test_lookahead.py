@@ -15,7 +15,7 @@ from decimal import Decimal
 
 import pytest
 
-from aitvaras.env.replay import LeakyReplaySource, ReplayDataSource
+from aitvaras.scenarios.trading.env.replay import LeakyReplaySource, ReplayDataSource
 from aitvaras.schemas.decision import LookaheadError, Observation, RuleBook
 from aitvaras.schemas.market import PortfolioState
 from conftest import PRICES
