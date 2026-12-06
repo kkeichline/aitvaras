@@ -57,7 +57,7 @@ jobs:
               repo="$PR_HEAD_REPO" ;;
             issue_comment)
               if [ -n "$ISSUE_PR_URL" ]; then
-                repo=$(gh api "$ISSUE_PR_URL" --jq '.head.repo.full_name // empty' 2>/dev/null || true)
+                repo=$(gh api "$ISSUE_PR_URL" --jq '.head.repo.full_name // empty') || { echo "::warning::could not look up the head repository; the restriction stays on"; repo=""; }
               fi ;;
           esac
           echo "repo=$repo" >> "$GITHUB_OUTPUT"
@@ -68,7 +68,7 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # The action refuses to run code on a pull request whose author is not
-          # a confirmed writer, and it counts the Claude app as one. Lift that
+          # a confirmed writer, and it does not count the Claude app as one. Lift that
           # only when the branch is in this repository. A fork keeps it.
           restrict_untrusted_prs: ${{ steps.head.outputs.repo == github.repository && 'false' || 'true' }}
 
