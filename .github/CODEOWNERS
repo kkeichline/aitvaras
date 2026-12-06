@@ -6,7 +6,7 @@
 /pyproject.toml                    @kkeichline
 /uv.lock                           @kkeichline
 /src/aitvaras/schemas/             @kkeichline
-/src/aitvaras/rules/               @kkeichline
+/src/aitvaras/scenarios/trading/rules/ @kkeichline
 /scripts/gen_synthetic_prices.py   @kkeichline
 /tests/test_boundaries.py          @kkeichline
 /tests/test_lookahead.py           @kkeichline
