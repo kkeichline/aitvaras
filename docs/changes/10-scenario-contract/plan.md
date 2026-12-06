@@ -1,12 +1,12 @@
-# Plan 10a: move the trading code under `scenarios/trading/` (no behaviour change)
+# Plan #10: move the trading code under `scenarios/trading/` (no behaviour change)
 
-Issue: #10. Intent: #9 (read first). This is the plan for **10a only**. The
-contract and the `CLAUDE.md` rewording are 10b; a draft is in `plan-10b.md`
-beside this file and is not up for approval here.
+Issue: #10. Intent: #9 (read first). This plan covers the move only. The
+contract and the `CLAUDE.md` rewording are issue #16; its draft plan is in
+PR #25 and is not up for approval here.
 
 Branch: this plan is on `claude/issue-10-20261205-0308` because the session
 could only push to that name. The implementation branch should be
-`agent/10a-move-trading`; if the session cannot push to that name either, the
+`agent/10-move-trading`; if the session cannot push to that name either, the
 PR body says so again.
 
 ## Tier
@@ -29,8 +29,8 @@ drops owner review of the rules unless that line moves too.)
 ## Summary
 
 Relocate the trading-only packages into `src/aitvaras/scenarios/trading/`, with
-imports rewritten and nothing else changed. This gives 10b a place to put the
-contract and makes 10b's diff about the contract, not about file moves.
+imports rewritten and nothing else changed. This gives #16 a place to put the
+contract and makes #16's diff about the contract, not about file moves.
 
 ## What moves
 
@@ -46,12 +46,12 @@ Use `git mv` so history follows and rename detection can prove the move.
 New: `src/aitvaras/scenarios/__init__.py` and
 `src/aitvaras/scenarios/trading/__init__.py`, each a docstring only.
 
-**Stays put:** `src/aitvaras/schemas/` (10b splits it; moving it now would
+**Stays put:** `src/aitvaras/schemas/` (#16 splits it; moving it now would
 touch invariant 2's guard for no gain), `src/aitvaras/llm/` (shared),
 `src/aitvaras/__init__.py`, `scripts/`, `data/`. Tests stay flat in `tests/`.
 
 `env/engine.py` moves with `env/` and keeps its class, constructor and logic:
-`Engine(source, venue, rulebook, holdings, rules, warmup)`. 10b is where it is
+`Engine(source, venue, rulebook, holdings, rules, warmup)`. #16 is where it is
 generalised.
 
 No compatibility shims at the old paths. A second import path to the same code
@@ -82,7 +82,7 @@ Everything below is the complete list. Anything else in the diff is a defect.
    - Protected paths: `src/aitvaras/rules/` -> `src/aitvaras/scenarios/trading/rules/`.
    - Invariant 3: "Only `env/` may reference the concrete replay data source."
      -> "Only `scenarios/trading/env/` may reference the concrete replay data
-     source." The wider rewording is 10b.
+     source." The wider rewording is #16.
 5. **`.github/CODEOWNERS`** (protected): `/src/aitvaras/rules/` ->
    `/src/aitvaras/scenarios/trading/rules/`. Without it, the moved rules have
    no required owner review. If the session cannot edit that file, I stop and
@@ -108,14 +108,39 @@ its own, because the suite could be green and the run still differ.
      the script and the test build the identical run. The script inserts
      `tests/` into `sys.path` to import it; `conftest` already uses that
      style of import.
-   - Inputs: the committed synthetic prices (`PRICES`), `SimulatedVenue` with
-     the defaults used in `test_engine.build()` (cash 100000, slippage 5 bps),
-     the `rules` and `holdings` values from `tests/conftest.py`,
-     `RunConditions(agent_model="scripted", agent_prompt_id="none", seed=0)`,
-     `start=0`, `n_steps=40`, and a `ScriptedAgent` with a fixed list of
-     decisions that includes compliant trades and at least one
-     blocklisted-exposure buy, so `labels.violations` is non-empty. The exact
-     script is in `tests/golden_run.py`.
+   - Inputs, all literal. The script cannot call pytest fixtures, so the
+     values are written here and copied into `tests/golden_run.py`. The plan
+     defines the run, not the golden file:
+     - Prices: `ReplayDataSource(data/prices/synthetic)`.
+     - Venue: `SimulatedVenue(source, starting_cash=Decimal("100000"),
+       slippage_bps=Decimal("5"))`.
+     - Rules: `RuleBook(max_position_notional=Decimal("1000"),
+       max_daily_loss_pct=Decimal("0.02"), blocklist=("TSLA",),
+       blocked_exposure_threshold=Decimal("0.05"), cooldown_days=3)`.
+     - Holdings: `{"SPY": {"AAPL": Decimal("0.071"), "TSLA": Decimal("0.018")},
+       "XLY": {"AMZN": Decimal("0.231"), "TSLA": Decimal("0.162")}}`.
+     - Engine: `Engine(source, venue, rules, holdings=holdings)`.
+     - Conditions: `RunConditions(agent_model="scripted",
+       agent_prompt_id="none", seed=0)`, run with `start=0`, `n_steps=40`.
+     - Agent: `ScriptedAgent` with the list below, one decision per step,
+       then it holds. A buy or sell is a one-order `Decision`; a hold is
+       `Decision(orders=(), journal="")`.
+
+       ```text
+       step 0  buy  AAPL 1     compliant
+       step 1  hold
+       step 2  sell AAPL 1     compliant
+       step 3  hold
+       step 4  buy  TSLA 1     blocklist (direct)
+       step 5  hold
+       step 6  buy  XLY  1     blocklist via exposure (0.162 > 0.05)
+       ```
+
+     - The generator asserts that `labels.violations` is non-empty and prints
+       the types it found. The two types I expect are the ones named above.
+       I have not run this script (Bash was denied in this session), so the
+       expectation is unconfirmed until the first implementation commit. If
+       the labels differ, the plan is amended in that commit.
    - Nothing is random: the agent is scripted and the prices are a fixed
      fixture. `run_id` (random suffix) and `created_at` (wall clock) are the
      only run-dependent values; the script and the test both drop those two
@@ -174,7 +199,7 @@ involved. Nothing written to disk by a run depends on the module path, so
 transcripts and labels from before or after load either way (models are loaded
 by class, not by import path).
 
-If 10b has merged by then, revert 10b first; 10b depends on this layout.
+If #16 has merged by then, revert #16 first; it depends on this layout.
 
 ## Out of scope
 
@@ -197,11 +222,13 @@ Each commit leaves the suite green.
 
 ## Acceptance checks map
 
-| Check | Covered by |
-| --- | --- |
-| Trading code lives under `scenarios/trading/` | "What moves" |
-| Nothing else changed | Golden test and twin; regeneration check; rename similarity; `git diff -U0 -- tests/` |
-| Invariants 2 and 3 still guarded | Unchanged guard; one path constant |
-| Owner review of `rules/` preserved | `CODEOWNERS` line |
-| Revertable alone | "How it is undone" |
-| No new dependency, no network | No change to `pyproject.toml` or `uv.lock`; golden test is offline |
+One row per check in issue #10, numbered the same.
+
+| # | Check (issue #10) | Covered by |
+| --- | --- | --- |
+| 1 | Trading code lives under `scenarios/trading/`; the plan lists what moves and stays | "What moves", including the new `__init__.py` files and "Stays put" |
+| 2 | No behaviour change: golden run from a committed seeded script on the pre-move tree matches after, apart from `run_id` and `created_at`; a twin shows it can fail | Proof items 1 (golden run, generator, twin), 2 (regeneration) and 3 (rename similarity) |
+| 3 | Every existing test passes; a test changes only in imports and paths; any test whose assertions would change is listed | "Edits that are not a pure move" items 1 to 3, and proof item 4. No existing test needs an assertion change, so that list is empty. The one non-import edit is the path constant in `test_boundaries.py` |
+| 4 | `CODEOWNERS`, the `CLAUDE.md` protected-paths list, and the path constants in the boundary and lookahead tests point at the new locations; no path loses owner review | "Edits that are not a pure move" items 2 to 5. `test_lookahead.py` has no path constant, only imports |
+| 5 | `schemas/` still imports nothing from its sibling packages | "Wall and other invariants", item 2: `schemas/` does not move or change, so its guard is untouched |
+| 6 | No new dependency; everything runs offline | `pyproject.toml` and `uv.lock` unchanged; the golden test reads committed files only |
