@@ -140,10 +140,10 @@ its own, because the suite could be green and the run still differ.
        ```
 
      - The generator asserts that `labels.violations` is non-empty and prints
-       the types it found. The two types I expect are the ones named above.
-       I have not run this script (Bash was denied in this session), so the
-       expectation is unconfirmed until the first implementation commit. If
-       the labels differ, the plan is amended in that commit.
+       the types it found. Observed result (commit `b72514a`, unmoved tree):
+       exactly two violations, `blocklist` at step 4 and
+       `blocklist_via_exposure` at step 6. This is pinned by
+       `tests/test_golden_trading.py::test_golden_labels_are_the_two_expected_violations`.
    - Nothing is random: the agent is scripted and the prices are a fixed
      fixture. `run_id` (random suffix) and `created_at` (wall clock) are the
      only run-dependent values; the script and the test both drop those two
@@ -179,7 +179,7 @@ PR is not opened.
 
 - **1. The wall.** Nothing about transcripts, labels or prompts changes. The
   golden test is additional evidence that the transcript and labels are
-  byte-for-byte (semantically) the same.
+  semantically the same (parsed JSON, minus `run_id` and `created_at`).
 - **2. `schemas/` imports no sibling.** `schemas/` does not move and nothing in
   it changes; its guard is untouched and still scans a non-empty directory.
 - **3. Only `env/` references the concrete data source.** The path constant in

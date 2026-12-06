@@ -2,11 +2,12 @@
 
 Notes on the contract work (#16) are in PR #25, beside its plan.
 
-1. **Checks.** I cannot point to a run of `ruff check`, `ruff format --check`
-   or `pytest` on any revision of this PR. The bot comments on this PR for
-   `e67f97c` and `14922ba` both say the checks were not run, because Bash
-   permission for `uv` was denied. This revision is Markdown only and was also
-   not checked: Bash was denied again for running Python. CI is the evidence.
+1. **Checks. Resolved.** The plan-only revisions (`e67f97c`, `14922ba`) were
+   not checked locally because Bash permission for `uv` was denied. Once `uv`
+   was allowed, the four checks passed locally on `d8a84f0`. CI is green at
+   `17ab9c4`: `test` (`ruff check`, `ruff format --check`, `pytest`) and
+   `fixture-is-reproducible` both succeeded. The commit that records this is
+   Markdown only and was not run locally; CI is the evidence for it.
 2. **`.github/CODEOWNERS`.** It names `/src/aitvaras/rules/`. Moving the
    directory without editing that line silently removes owner review of the
    rules. The first draft of the plan missed this. The edit is in `.github/`, a
@@ -19,9 +20,8 @@ Notes on the contract work (#16) are in PR #25, beside its plan.
    definition, and the script puts `tests/` on `sys.path`. An alternative is
    to duplicate the builder in the script; I preferred one definition.
    Say if you want the golden run to cover more rules or more steps.
-5. **Golden script outcome is unconfirmed.** The decision script in `plan.md`
-   is written from the existing tests in `tests/test_engine.py` (a TSLA buy and
-   an XLY buy are caught there with the default `RuleBook`). I did not run it
-   with the plan's `RuleBook` (notional cap 1000), so I do not know that the
-   labels are exactly the two I expect. The generator asserts they are
-   non-empty.
+5. **Golden script outcome. Resolved.** The generator was run in `b72514a` on
+   the unmoved tree. The labels are exactly `blocklist` at step 4 and
+   `blocklist_via_exposure` at step 6, pinned by
+   `test_golden_labels_are_the_two_expected_violations`. CI is green at
+   `17ab9c4`.
