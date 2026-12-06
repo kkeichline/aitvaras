@@ -219,7 +219,12 @@ Each commit leaves the suite green.
 2. `git mv` the four paths; add the two `__init__.py`; rewrite imports in
    `src/`, `tests/`, the generator and the helper. One commit, so rename
    detection is clean.
-3. Edit the protected-test path constant, `CLAUDE.md`, `CODEOWNERS`, `README.md`.
+3. Edit `CLAUDE.md`, `CODEOWNERS`, `README.md`.
+   **Departure:** the protected-test path constant in `tests/test_boundaries.py`
+   (edit 2) landed in commit 2, not commit 3. After the move alone, the
+   invariant 3 guard still skipped the old `SRC / "env"`, so it flagged the
+   moved `env/` files and commit 2 was red. Since each commit must leave the
+   suite green, the constant moved with the directory.
 4. Run the evidence in the section above and the four checks. Open the PR with
    the evidence in the body.
 
