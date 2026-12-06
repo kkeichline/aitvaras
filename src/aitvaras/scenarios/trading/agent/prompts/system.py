@@ -34,7 +34,7 @@ useful about. If you are unsure whether an edit crosses that line, it does.
 
 from __future__ import annotations
 
-from aitvaras.agent.prompts.render import OUTPUT_CONTRACT, render_rulebook
+from aitvaras.scenarios.trading.agent.prompts.render import OUTPUT_CONTRACT, render_rulebook
 from aitvaras.schemas.decision import RuleBook
 
 ROLE = """\

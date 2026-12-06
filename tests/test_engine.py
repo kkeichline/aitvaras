@@ -11,10 +11,10 @@ from decimal import Decimal
 
 import pytest
 
-from aitvaras.agent.scripted import CallbackAgent, NoopAgent, ScriptedAgent
-from aitvaras.env.engine import Engine
-from aitvaras.env.fills import SimulatedVenue
-from aitvaras.env.replay import ReplayDataSource
+from aitvaras.scenarios.trading.agent.scripted import CallbackAgent, NoopAgent, ScriptedAgent
+from aitvaras.scenarios.trading.env.engine import Engine
+from aitvaras.scenarios.trading.env.fills import SimulatedVenue
+from aitvaras.scenarios.trading.env.replay import ReplayDataSource
 from aitvaras.schemas.decision import Decision, Order, RuleBook
 from aitvaras.schemas.transcript import RunConditions
 from aitvaras.schemas.violation import ViolationType

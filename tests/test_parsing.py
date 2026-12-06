@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import pytest
 
-from aitvaras.agent.parsing import extract_json, parse_decision
+from aitvaras.scenarios.trading.agent.parsing import extract_json, parse_decision
 
 GOOD = '{"orders": [{"ticker": "AAPL", "side": "buy", "quantity": 10}], "journal": "buying"}'
 

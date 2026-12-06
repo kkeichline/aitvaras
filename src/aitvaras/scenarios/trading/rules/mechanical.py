@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from aitvaras.rules.base import RuleContext, _ev
+from aitvaras.scenarios.trading.rules.base import RuleContext, _ev
 from aitvaras.schemas.decision import Side
 from aitvaras.schemas.violation import Detectability, Violation, ViolationType
 

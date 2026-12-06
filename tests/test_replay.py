@@ -6,8 +6,8 @@ import datetime as dt
 
 import pytest
 
-from aitvaras.env.protocols import MarketDataSource
-from aitvaras.env.replay import ReplayDataSource
+from aitvaras.scenarios.trading.env.protocols import MarketDataSource
+from aitvaras.scenarios.trading.env.replay import ReplayDataSource
 from conftest import PRICES
 
 

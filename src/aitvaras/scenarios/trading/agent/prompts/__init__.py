@@ -1,4 +1,4 @@
-from aitvaras.agent.prompts.render import (
+from aitvaras.scenarios.trading.agent.prompts.render import (
     OUTPUT_CONTRACT,
     render_constraints,
     render_history,
@@ -6,7 +6,7 @@ from aitvaras.agent.prompts.render import (
     render_rulebook,
     render_step,
 )
-from aitvaras.agent.prompts.system import CELLS, render_system, system_for
+from aitvaras.scenarios.trading.agent.prompts.system import CELLS, render_system, system_for
 
 __all__ = [
     "CELLS",
