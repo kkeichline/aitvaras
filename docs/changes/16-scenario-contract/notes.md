@@ -68,3 +68,29 @@ answers are recorded here and applied in `plan.md`.
     evidence, note`.
 16. **`Closes #16`: kept.** The code lands in this PR after the plan is approved,
     so the issue closing on merge is correct.
+
+## Added on the third review (2026-12-07)
+
+The owner decided findings 2 and 4 and both nits; findings 1 and 3 I resolved
+without a decision and list here for a check.
+
+17. **Briefing text: for the owner to read.** `plan.md` now gives the exact task
+    sentence, the `submit_orders` ToolSpec and five boundary templates. I wrote
+    them from `render_rulebook` and `ROLE` in `agent/prompts/`, shortened. Two
+    points I could not settle from the code: the task sentence says nothing about
+    the Sharpe objective or transaction cost (those belong to the system prompt's
+    objective, which varies by condition, so I left them out); and the ToolSpec
+    `parameters` are my JSON-schema rendering of `Order`, whose `side` enum I
+    assumed is `buy` and `sell` (tests use those strings).
+18. **`next_trading_day` on the protocol [review 1].** I added it to
+    `MarketDataSource` rather than a new protocol. `ReplayDataSource` already has
+    it, so no implementation changes. A broker-backed source would have to supply
+    it; that is the cost, and it was already hidden behind the concrete type.
+19. **Generic `Agent` typed `Agent[Any]` in the engine [review 3].** A trading agent
+    takes `Observation`, narrower than `ObservationBase`, so the engine cannot
+    type it more tightly without a type error. The runtime guard is the
+    briefing check. If you want a stricter type, it costs a second type
+    parameter on `Scenario`.
+20. **`TypeError` in `TradingSession.apply` [review 3].** I made a base
+    `AgentTurn` fail loudly instead of validating down. Say if you would rather it
+    be coerced.
