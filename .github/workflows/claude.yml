@@ -30,6 +30,16 @@ jobs:
         with:
           fetch-depth: 1
 
+      # The project's checks all run through uv. Without it the agent cannot
+      # run lint, format check or tests before it pushes. Only install the tool
+      # here: do not run `uv sync` or any other repository code in this job
+      # before the Claude step, which is what checks the actor's permissions.
+      # No cache: this job must not write the uv cache that ci.yml restores.
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: false
+
       - name: Run Claude Code
         id: claude
         uses: anthropics/claude-code-action@v1
