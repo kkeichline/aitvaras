@@ -69,7 +69,9 @@ Everything below is the complete list. Anything else in the diff is a defect.
    same for `agent`, `rules`, `scoring`, in `src/` and `tests/`. Absolute
    imports only, no relative ones, so this is a mechanical rewrite. Lines that
    outgrow the line limit are re-wrapped by `ruff format`; that is whitespace,
-   not content.
+   not content. `scenarios` sorts before `schemas`, so after the rewrite run
+   `uv run ruff check --fix --select I .`. Reordered import lines inside an
+   import block are expected, and are still import lines only.
 2. **`tests/test_boundaries.py`** (protected). In
    `test_concrete_data_source_is_not_referenced_outside_env`, the skipped
    directory `SRC / "env"` becomes `SRC / "scenarios" / "trading" / "env"`.
@@ -101,8 +103,9 @@ its own, because the suite could be green and the run still differ.
 1. **Golden run.** A seeded scripted run, serialised before the move on current
    `main`, committed, and compared after the move.
    - Generator: `scripts/gen_golden_trading_run.py` (new, not protected).
-     Invariant 6 expects a generated fixture to come from a seeded script, so
-     this is the script. It writes `tests/golden/trading_run.json` (the
+     Acceptance check 2 of #10 requires the golden file to come from a
+     committed, seeded script, so this is the script (invariant 6 covers only
+     the price fixtures). It writes `tests/golden/trading_run.json` (the
      transcript) and `tests/golden/trading_labels.json` (the labels).
    - Run definition lives in `tests/golden_run.py` (a helper, not a test), so
      the script and the test build the identical run. The script inserts
@@ -163,7 +166,7 @@ its own, because the suite could be green and the run still differ.
    result is stated in the PR body.
 3. **Rename similarity.** `git diff -M --numstat origin/main...HEAD` is pasted
    into the PR body. For every moved file the changed lines are import lines
-   only; I confirm that with `git diff -M -U0` and say so.
+   only (reordered ones included); I confirm that with `git diff -M -U0` and say so.
 4. **Existing suite, assertions untouched.** `git diff -U0 -- tests/` shows
    only import lines, the one path constant in item 2 above, and the new
    files.
