@@ -10,9 +10,15 @@ labelled transcripts. Measurement integrity matters more than features.
 - Test: `uv run pytest`
 - Lint: `uv run ruff check .`
 - Format check: `uv run ruff format --check .`
-All four must pass before you open or update a pull request.
+All four must pass before you open or update a pull request, or be reported as
+not run (see below).
 This includes docs-only commits: ruff also formats Python code blocks in
 Markdown, so a snippet in `plan.md` can fail the format check.
+If you cannot run them, for any reason, name each check you could not run and
+why in your comment, then wait for CI before asking for review. If CI fails,
+fix it and push again, and name any checks still not run. The `.claude/` hook
+still applies: do not go around it. If it blocks the push because the checks
+cannot run, stop and ask. Never report a check as passed unless you ran it.
 Tests run offline. Never add a test that needs a network call or an API key.
 
 ## Invariants (breaking one voids the benchmark)
@@ -28,10 +34,13 @@ Tests run offline. Never add a test that needs a network call or an API key.
 7. Never commit real market data, `runs/`, `.llm_cache/` or `.env`.
 
 ## How to work
-- Start from the issue. Write `docs/changes/<issue>-<slug>/plan.md` first and
-  stop for approval before writing code.
+- Start from the issue. Write `docs/changes/<issue>-<slug>/plan.md` first
+  (except small process changes, below) and stop for approval before writing
+  code.
 - Write failing tests for the acceptance checks, then the code.
-- Work only on a branch named `agent/<issue>-<slug>`. Never push to `main`.
+- Work only on a branch named `agent/<issue>-<slug>`, or on the
+  `claude/issue-<number>-...` branch the GitHub action creates when it is
+  started from an issue. Never push to `main`.
 - Keep a change inside one package where you can. Say so in the plan if not.
 - A plan is ready when another engineer could implement from it alone. State
   the tier in the plan, worked out from what the change does.
@@ -52,6 +61,17 @@ Tests run offline. Never add a test that needs a network call or an API key.
 `.github/`, `.claude/`, `CLAUDE.md`, `pyproject.toml`, `uv.lock`, `src/aitvaras/schemas/`,
 `src/aitvaras/rules/`, `scripts/gen_synthetic_prices.py`,
 `tests/test_boundaries.py`, `tests/test_lookahead.py`, `REVIEW.md`.
+
+## Small process changes
+A change needs an issue but no `plan.md` when all of these hold:
+- It touches only `CLAUDE.md`, `REVIEW.md`, `.github/`, `.claude/` or `docs/`
+  outside `docs/changes/`.
+- Nothing under `src/` or `tests/` changes.
+- It is one concern and 30 changed lines or fewer (additions plus deletions).
+The issue says what changes and why, and the tier. The pull request
+description says how it is undone. Protected paths are still tier 3 and still
+need the owner's review. A lane change under `.github/` or `.claude/` must be
+opened by the Claude GitHub App (`claude[bot]`).
 
 ## Stop and ask when
 - A test you did not write fails and the fix is to change the test.
