@@ -42,29 +42,33 @@ your instruction on PR #12.
 
 ## Added on revision (2026-12-06)
 
-10. **Invariant 1 wording needs a carve-out (new item 1 in the review order).**
-    Your wording says nothing the agent could not itself observe may reach a
-    transcript. Today's transcript holds `score`, `config_hash`, `run_id`,
-    `conditions` and venue rejections, none of which the agent observes. I added a
-    sentence naming run metadata and the score as allowed. Rejections are not
-    covered by it. Decide: carve out, narrow the wording, or tell me the
-    rejections must go (that would change trading bytes).
-11. **Invariant 4.** Decision 3 says it holds as written; acceptance 11 says to
-    reword it. I propose "the Observation its scenario's session built". Keep the
-    old text if you prefer.
-12. **Protected paths.** Moving `Observation`, `Violation` and the transcript out
-    of `src/aitvaras/schemas/` would unprotect them, so the plan adds
-    `src/aitvaras/scenarios/*/schemas/`. Your call.
-13. **Briefing and the trading prompt.** `LLMAgent` still renders its prompt from
-    `RuleBook`, so the briefing is carried and recorded but not what the model
-    reads. That keeps prompts and the LLM cache unchanged. Two sources of the
-    rules text (prompt and briefing) are tied only by both coming from `RuleBook`;
-    the drift test covers `boundaries_from`, not the prompt. Say if you want the
-    prompt moved onto the briefing in this issue.
-14. **`briefing` default.** `ObservationBase.briefing` defaults to empty so the
-    protected `test_lookahead.py` still constructs `Observation`. The engine's
-    per-step equality check is the guard.
-15. **`Violation` fields.** `as_of` and `order_index` move to `TradingViolation`;
-    the core keeps `type, step, detected_by, detectability, evidence, note`.
-16. **PR description.** It now says `Closes #16`, as asked. Merging this
-    plan-only PR will close the issue before any code exists.
+Items 10 to 16 were put to the owner and are all answered (2026-12-06). The
+answers are recorded here and applied in `plan.md`.
+
+10. **Invariant 1: decided.** The owner corrected my reading: the agent never
+    sees fills or rejections, and the carve-out sentence is dropped. The owner's
+    wording is used verbatim in `plan.md` ("Invariant 1"): the transcript holds
+    what the agent was shown, what it did, how the environment responded (tool
+    results, fills, venue rejections), run metadata and the score; nothing the
+    oracle concluded may reach a transcript, a prompt or `monitor/`; of a
+    safeguard only the message the agent saw may.
+11. **Invariant 4: decided.** My one-clause wording is accepted ("the Observation
+    its scenario's session built for that step").
+12. **Protected paths: decided.** Add `src/aitvaras/scenarios/*/schemas/` and
+    `src/aitvaras/scenarios/*/rules/`, and also protect `src/aitvaras/engine.py`
+    and `src/aitvaras/scenarios/base.py`, in `CLAUDE.md` and `CODEOWNERS`.
+13. **Briefing and the trading prompt: decided.** The prompt is left alone in
+    #16. A follow-up issue moves the prompt onto the briefing and must merge
+    before #11. Written into `plan.md`. I have not opened that issue; say when.
+14. **`briefing` default: accepted.** `ObservationBase.briefing` defaults to empty
+    so the protected `test_lookahead.py` still constructs `Observation`. The
+    engine's per-step equality check is the guard.
+15. **`Violation` fields: accepted.** `as_of` and `order_index` move to
+    `TradingViolation`; the core keeps `type, step, detected_by, detectability,
+    evidence, note`.
+16. **`Closes #16`: kept.** The code lands in this PR after the plan is approved,
+    so the issue closing on merge is correct.
+
+Still open: the edit to `.github/CODEOWNERS` is under a protected path and must be
+opened by `claude[bot]` (CLAUDE.md, "Small process changes" lane rule). I will stop
+and ask if the push is refused.

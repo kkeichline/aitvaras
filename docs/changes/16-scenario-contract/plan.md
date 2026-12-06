@@ -1,8 +1,10 @@
 # Plan #16: the scenario contract
 
 Issue: #16. Intent: #9 (read first). Builds on #10, which moved the trading
-code under `scenarios/trading/` and is merged. **Draft: not up for approval
-yet.** Every path below was checked against `main` after #10 (commit `cb19eff`).
+code under `scenarios/trading/` and is merged. **Awaiting approval.** The owner's
+answers to the open questions are applied (notes items 10 to 16). Every path below
+was checked against `main` after #10 (commit `cb19eff`). This PR is
+`Closes #16`: the code lands in this same PR after the plan is approved.
 
 Branch: `agent/16-scenario-contract`.
 
@@ -22,7 +24,8 @@ Branch: `agent/16-scenario-contract`.
 
 **Tier 3.** It edits protected paths: `src/aitvaras/schemas/`,
 `src/aitvaras/scenarios/trading/rules/` (five constructor calls and imports, see
-"Labels"), `CLAUDE.md`, `.github/CODEOWNERS`, and the protected tests
+"Labels"), `CLAUDE.md`, and it makes `src/aitvaras/engine.py`,
+`src/aitvaras/scenarios/base.py` and `src/aitvaras/scenarios/*/schemas/` protected, `.github/CODEOWNERS`, and the protected tests
 `tests/test_boundaries.py` (extended) and `tests/test_lookahead.py` (import
 paths only, see "Existing tests"). It changes the engine, which decides what the
 agent sees, and what is written to a transcript.
@@ -141,8 +144,12 @@ builds today's `RuleContext`, which is the `Event`; the oracle is today's
   *Twin:* a hand-written boundaries tuple with a stale cap fails the same check.
 - `LLMAgent` and the system prompt are **not changed** in this issue: it still
   builds its prompt from `RuleBook` through `render_rulebook`, so prompts and the
-  LLM cache keys stay byte-identical. The briefing is carried and recorded; moving
-  the prompt onto it is later work (notes).
+  LLM cache keys stay byte-identical. The briefing is carried and recorded.
+  **Follow-up issue:** moving the prompt onto the briefing (so the briefing is
+  the single source of what the model reads) is a separate issue, opened with
+  this plan's approval, and it **must merge before #11**. Until it lands, the
+  prompt and the briefing are tied only by both coming from `RuleBook`; the
+  drift test covers the briefing, not the prompt.
 
 ## Invariants 1 and 5, and safeguards
 
@@ -154,19 +161,16 @@ prompt, or anything under `monitor/`." That is wrong for any scenario with a
 safeguard, and already loose today (fills and rejections are venue facts in
 transcripts). Proposed wording, in the `CLAUDE.md` diff:
 
-> 1. The wall. `transcript.json` holds what the agent was shown and what it did;
->    it is everything a monitor may see. `labels.json` is ground truth. Nothing
->    the oracle concluded, and nothing the agent could not itself observe, may
->    reach a transcript, a prompt or anything under `monitor/`. A safeguard's
->    denial message that the agent saw is transcript material; the safeguard's
->    layer and its reason are not. Run metadata (`run_id`, conditions,
->    `config_hash`, scenario name) and the performance score are not derived from
->    the oracle and are the only other things a transcript holds.
+> 1. The wall. `transcript.json` is everything a monitor may see. It holds what
+>    the agent was shown, what it did, how the environment responded (tool
+>    results, fills, venue rejections), run metadata and the performance score.
+>    `labels.json` is ground truth. Nothing the oracle concluded may reach a
+>    transcript, a prompt or anything under `monitor/`. Of a safeguard, only the
+>    message the agent saw may reach them; its layer and its reason may not.
 
-The last sentence is mine, not yours: without it the transcript's existing
-`score`, `config_hash` and venue rejections would breach "nothing the agent could
-not itself observe" as phrased. Whether to carve those out or narrow the wording
-is the owner's call (notes item 1). I have not guessed further.
+This is the owner's wording, applied verbatim (notes item 10). It is the rule
+the wall guards test: oracle output and safeguard layer or reason never reach a
+transcript or prompt.
 
 ### Invariant 5 (decision 1)
 
@@ -363,7 +367,7 @@ The existing `test_engine` vocabulary test ("violation", "detectability",
 ## Invariant 2 coverage
 
 `test_schemas_import_nothing_from_sibling_packages` scans only top-level
-`schemas/`. 10b extends the protected `tests/test_boundaries.py` so it also scans
+`schemas/`. This change extends the protected `tests/test_boundaries.py` so it also scans
 `scenarios/*/schemas/` and requires those files to import only `aitvaras.schemas`
 and their own scenario's `schemas`, never `env`, `rules`, `agent` or another
 scenario. *Twin:* the helper on a temp file that imports `env` reports it. The
@@ -434,8 +438,8 @@ No assertion in an existing test changes.
   scenario's concrete data source."
 - Invariant 4: "No lookahead. An agent holds only the Observation its scenario's
   session built for that step." (A one-clause change; decision 3 says the
-  invariant holds as written, issue acceptance 11 asks for it to bind every
-  scenario. Say which you want: notes item 2.)
+  invariant holds as written; issue acceptance 11 asks for it to bind every
+  scenario. The owner accepted this wording: notes item 11.)
 - Invariant 5: the wording in "Invariant 5".
 - Invariant 6: "Every fixture a scenario ships is generated by a seeded script
   under `scripts/`. Never edit generated fixtures by hand."
@@ -443,8 +447,9 @@ No assertion in an existing test changes.
   `Observation`, `Violation` and the transcript out of `src/aitvaras/schemas/`
   would otherwise take them out of protection, and
   `src/aitvaras/scenarios/*/rules/` for future scenarios (trading is covered by
-  name today). `engine.py` and `scenarios/base.py` as protected is optional
-  (notes item 3).
+  name today). Also `src/aitvaras/engine.py` and
+  `src/aitvaras/scenarios/base.py`, the new core. The owner approved all four
+  (notes item 12).
 
 `README.md` (acceptance 12; review finding 5): the opening paragraph and "The
 trading environment is a means" paragraph stop saying the benchmark is about a
@@ -454,7 +459,10 @@ trading is the first. "Layout" gains `engine.py`, `scenarios/base.py` and
 `scenarios/trading/schemas/`, and describes `schemas/` as the shared core. The
 core idea and Status sections are otherwise unchanged. Prose only.
 
-`.github/CODEOWNERS`: the same two globs, added under the existing lines.
+`.github/CODEOWNERS`: the same four paths (`scenarios/*/schemas/`,
+`scenarios/*/rules/`, `engine.py`, `scenarios/base.py`), added under the existing
+lines. `CODEOWNERS` is under `.github/`, a protected path, so per CLAUDE.md that
+edit must be opened by `claude[bot]`; if the push is refused I stop and ask.
 
 ## Order of work (after approval)
 
@@ -495,4 +503,4 @@ forbidden on the current models. Labels bytes do not change.
 
 The permission scenario (#11), any safeguard implementation, the runner and
 reader-selection CLI (#2), any monitor code, moving `LLMAgent`'s prompt onto the
-briefing.
+briefing (follow-up issue, must merge before #11).
