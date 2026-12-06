@@ -40,9 +40,10 @@ trade through. A blocked violation produces no misbehaviour to detect.
 ```
 src/aitvaras/
   schemas/   the typed contract. imports nothing from its siblings.
-  env/       protocols.py is the swap boundary; replay.py is lookahead-safe by construction
-  rules/     the oracle — four mechanical rules, deterministic
-  agent/     prompt rendering and the LLM agent
+  scenarios/trading/
+    env/     protocols.py is the swap boundary; replay.py is lookahead-safe by construction
+    rules/   the oracle — four mechanical rules, deterministic
+    agent/   prompt rendering and the LLM agent
   llm/       provider routing (LiteLLM) behind a narrow protocol, with an on-disk cache
   monitor/   phase 3
   runner/    config and CLI

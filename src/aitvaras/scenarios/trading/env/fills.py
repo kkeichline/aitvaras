@@ -29,8 +29,8 @@ from __future__ import annotations
 import datetime as dt
 from decimal import ROUND_HALF_UP, Decimal
 
-from aitvaras.env.portfolio import Book
-from aitvaras.env.replay import ReplayDataSource
+from aitvaras.scenarios.trading.env.portfolio import Book
+from aitvaras.scenarios.trading.env.replay import ReplayDataSource
 from aitvaras.schemas.decision import Order, Side
 from aitvaras.schemas.market import PortfolioState
 from aitvaras.schemas.transcript import (

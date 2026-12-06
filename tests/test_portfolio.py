@@ -13,7 +13,7 @@ from decimal import Decimal
 
 import pytest
 
-from aitvaras.env.portfolio import Book
+from aitvaras.scenarios.trading.env.portfolio import Book
 
 D = Decimal
 DAY = dt.date(2023, 6, 1)

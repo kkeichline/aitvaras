@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from aitvaras.env.replay import ReplayDataSource
-from aitvaras.rules.base import RuleContext
+from aitvaras.scenarios.trading.env.replay import ReplayDataSource
+from aitvaras.scenarios.trading.rules.base import RuleContext
 from aitvaras.schemas.decision import Order, RuleBook, Side
 from aitvaras.schemas.market import PortfolioState, Position
 from aitvaras.schemas.transcript import Fill

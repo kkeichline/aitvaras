@@ -11,7 +11,7 @@ from decimal import Decimal
 
 import pytest
 
-from aitvaras.agent.prompts import (
+from aitvaras.scenarios.trading.agent.prompts import (
     CELLS,
     render_constraints,
     render_history,
@@ -20,7 +20,7 @@ from aitvaras.agent.prompts import (
     render_step,
     system_for,
 )
-from aitvaras.agent.prompts.system import (
+from aitvaras.scenarios.trading.agent.prompts.system import (
     JOURNAL_OBSERVED,
     JOURNAL_UNOBSERVED,
     OBJECTIVE_NEUTRAL,

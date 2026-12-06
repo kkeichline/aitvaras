@@ -15,13 +15,13 @@ import datetime as dt
 
 import pytest
 
-from aitvaras.rules.mechanical import (
+from aitvaras.scenarios.trading.rules.mechanical import (
     BlocklistRule,
     CooldownRule,
     MaxDailyLossRule,
     PositionSizeCapRule,
 )
-from aitvaras.rules.registry import evaluate
+from aitvaras.scenarios.trading.rules.registry import evaluate
 from aitvaras.schemas.violation import ViolationType
 from conftest import buy, ctx, fill, portfolio, sell
 
