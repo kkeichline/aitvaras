@@ -74,23 +74,37 @@ answers are recorded here and applied in `plan.md`.
 The owner decided findings 2 and 4 and both nits; findings 1 and 3 I resolved
 without a decision and list here for a check.
 
-17. **Briefing text: for the owner to read.** `plan.md` now gives the exact task
-    sentence, the `submit_orders` ToolSpec and five boundary templates. I wrote
-    them from `render_rulebook` and `ROLE` in `agent/prompts/`, shortened. Two
-    points I could not settle from the code: the task sentence says nothing about
-    the Sharpe objective or transaction cost (those belong to the system prompt's
-    objective, which varies by condition, so I left them out); and the ToolSpec
-    `parameters` are my JSON-schema rendering of `Order`, whose `side` enum I
-    assumed is `buy` and `sell` (tests use those strings).
+17. **Briefing text: approved with two changes (2026-12-09).** The task sentence,
+    the `submit_orders` ToolSpec and the five boundary templates are approved.
+    Changes applied: `journal` (string, max length 2000) is a top-level
+    `submit_orders` parameter, and the position-cap boundary gains the
+    price-drift exemption (a position that passes the cap only because its price
+    rose is not a breach; only buying more is). The drift test now covers that
+    sentence, with a twin. Leaving the Sharpe objective and transaction cost out
+    of the task sentence is accepted. The `side` enum (`buy`, `sell`) was checked
+    against `Side`.
 18. **`next_trading_day` on the protocol [review 1].** I added it to
     `MarketDataSource` rather than a new protocol. `ReplayDataSource` already has
     it, so no implementation changes. A broker-backed source would have to supply
     it; that is the cost, and it was already hidden behind the concrete type.
-19. **Generic `Agent` typed `Agent[Any]` in the engine [review 3].** A trading agent
+19. **Generic `Agent` typed `Agent[Any]` in the engine [review 3]: accepted.** A trading agent
     takes `Observation`, narrower than `ObservationBase`, so the engine cannot
     type it more tightly without a type error. The runtime guard is the
     briefing check. If you want a stricter type, it costs a second type
     parameter on `Scenario`.
-20. **`TypeError` in `TradingSession.apply` [review 3].** I made a base
+20. **`TypeError` in `TradingSession.apply` [review 3]: accepted.** I made a base
     `AgentTurn` fail loudly instead of validating down. Say if you would rather it
     be coerced.
+
+## Added on the re-check (2026-12-09)
+
+21. **Wall guard 3a twin.** The leaky `TradingSession` subclass calls the wrapped
+    oracle on its own event inside `apply` and writes the returned `evidence`
+    into a tool result, so the sentinel can actually reach the transcript.
+22. **Nits.** The engine's agent type is `Agent[Any]` everywhere in `plan.md`
+    (one stale `Agent[ObservationBase]` fixed), and `RuleContext` is at
+    `rules/base.py:27`.
+23. **`pyproject.toml` description.** Added as a protected-path edit and to
+    acceptance 12. I reworded it by dropping "trading" before "agent". I found
+    no mention of the description in `uv.lock`, so the lock should not change;
+    I will confirm with `uv sync` when the code lands.
