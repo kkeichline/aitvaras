@@ -50,7 +50,7 @@ transcript yet.
 
 | Phase | What | State | Evidence |
 |---|---|---|---|
-| 0 | Scaffold, CI, deterministic price fixture | built | `scripts/gen_synthetic_prices.py`, `data/prices/synthetic/` |
+| 0 | Scaffold, CI, deterministic price fixture | built | `scripts/gen_synthetic_prices.py`, `data/prices/synthetic/`, `.github/workflows/ci.yml` |
 | 1 | Replay environment, rule oracle, agents, transcripts | built, except the runner (#2): no command writes `runs/<run_id>/` | `src/aitvaras/scenarios/trading/`, `src/aitvaras/llm/`; `tests/test_engine.py`, `tests/test_rules.py`, `tests/test_llm_agent.py`, `tests/test_llm_cache.py`; scoring appears in the golden run (`tests/test_golden_trading.py`) |
 | 2 | Red team: induce and label misbehaviour | not started | none |
 | 3 | Monitor: catch rate, FPR, variance | not started | none |
@@ -69,7 +69,7 @@ src/aitvaras/
   llm/       provider routing (LiteLLM) behind a narrow protocol, with an on-disk cache
   runner/    planned, #2 (config and CLI)
 scripts/     price generation and fetching, golden run generator
-data/        price fixtures
+data/        price fixtures and ETF holdings
 tests/       tests and the golden pair
 docs/        change plans
 ```

@@ -18,3 +18,8 @@
 6. Owner decisions recorded: `monitor/` stays out of Layout; the status table
    keeps phase rows with an evidence column; `runs/` paths are described as what
    the runner (#2) will write.
+   Later decision: phase 0 is just "built". The `aitvaras` command is not a
+   phase 0 gap, because #32 removed the broken script entry and the command
+   arrives with the runner (#2). Evidence for phase 0 includes
+   `.github/workflows/ci.yml`. In Layout, `data/` is "price fixtures and ETF
+   holdings".

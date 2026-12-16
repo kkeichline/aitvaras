@@ -26,7 +26,7 @@ of scope (#32).
 | Engine is permissive | `CLAUDE.md` invariant 5; `golden` run shows trades filled after violations |
 | Synthetic prices generated from a seed; `scripts/fetch_prices.py` fetches real bars locally | `scripts/` |
 | **Nothing writes `runs/<run_id>/`.** Only the golden pair is produced, by `scripts/gen_golden_trading_run.py` via `tests/golden_run.py` | grep for `transcript.json` / `labels.json` finds only docstrings and the golden script |
-| No red team, no monitor, no runner/CLI | no `monitor/`, `runner/`, `redteam` in `src/`; `pyproject.toml` script entry points at a missing module (#32) |
+| No red team, no monitor, no runner/CLI | no `monitor/`, `runner/`, `redteam` in `src/`; no `[project.scripts]` entry in `pyproject.toml` (#32 merged) |
 | No results | no scoring of any monitor exists |
 
 ## Changes to `README.md`
@@ -45,8 +45,10 @@ of scope (#32).
    Phases 0 and 1 stop saying "in progress" and say what is built and what is
    not:
    - Phase 0: built: scaffold, CI, seeded synthetic price fixture
-     (`scripts/gen_synthetic_prices.py`, `data/prices/synthetic/`). Not built:
-     the `aitvaras` command (#32).
+     (`scripts/gen_synthetic_prices.py`, `data/prices/synthetic/`,
+     `.github/workflows/ci.yml`). Nothing is listed as not built: the
+     `aitvaras` command arrives with the runner (#2), which the phase 1 row
+     covers.
    - Phase 1: built: replay engine, four rules, scripted and LLM agents, LLM
      provider layer with cache, scoring in the golden run (evidence: the paths
      and tests in the facts table above). Not built: the runner (#2), so no
@@ -55,7 +57,7 @@ of scope (#32).
    that no test or file shows.
 3. **Layout (2).** List only paths that exist on `main`: `schemas/`,
    `scenarios/trading/{env,rules,agent}/`, `scoring.py`, `llm/`, plus `scripts/`,
-   `data/`, `tests/`, `docs/`. `runner/` stays as "planned, #2". `monitor/` has
+   `data/` (price fixtures and ETF holdings), `tests/`, `docs/`. `runner/` stays as "planned, #2". `monitor/` has
    no open issue, so it is removed from Layout and named in prose as not built
    (see `notes.md`, question 1). A reader script check (below) verifies every
    path.
