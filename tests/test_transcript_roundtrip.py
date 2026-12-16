@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import json
 
-from golden_run import build_run
-
 from aitvaras.scenarios.trading.schemas.transcript import TradingStep, TradingTranscript
 from aitvaras.schemas.core import RunTranscript
+from golden_run import build_run
 
 
 def test_trading_transcript_round_trips_through_its_own_class():

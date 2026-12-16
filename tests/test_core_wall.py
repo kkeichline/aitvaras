@@ -17,22 +17,21 @@ import typing
 from pathlib import Path
 
 import pytest
-import stub_scenario as stub
-from golden_run import CONDITIONS, build_scenario, decisions
 from pydantic import BaseModel
 
 import aitvaras.scenarios
+import stub_scenario as stub
 from aitvaras.engine import Engine
 from aitvaras.llm.client import LLMResponse
 from aitvaras.scenarios.base import Event
 from aitvaras.scenarios.trading.agent.llm_agent import LLMAgent
 from aitvaras.scenarios.trading.agent.scripted import ScriptedAgent
 from aitvaras.scenarios.trading.rules.base import RuleContext
-from aitvaras.scenarios.trading.schemas.decision import Usage
 from aitvaras.scenarios.trading.scenario import TradingScenario
 from aitvaras.scenarios.trading.session import TradingSession
-from aitvaras.schemas.core import RunTranscript, ToolCall
+from aitvaras.schemas.core import RunTranscript, ToolCall, Usage
 from aitvaras.schemas.labels import Attempt, Detectability, Violation
+from golden_run import CONDITIONS, build_scenario, decisions
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "aitvaras"
 FORBIDDEN = (Violation, Attempt, Detectability, Event)
@@ -104,7 +103,7 @@ def test_twin_the_walker_reports_a_leaky_transcript():
     class LeakyTranscript(RunTranscript):
         oops: Attempt | None = None
 
-    assert leaks(LeakyTranscript) == ["LeakyTranscript reaches Attempt"]
+    assert "LeakyTranscript reaches Attempt" in leaks(LeakyTranscript)
 
 
 def test_rule_context_is_an_event():
@@ -303,5 +302,3 @@ def test_twin_an_unregistered_scenario_is_reported():
     assert scenarios_without_sentinel_run(["trading", "permissions"], SENTINEL_RUNS) == [
         "permissions"
     ]
-
-

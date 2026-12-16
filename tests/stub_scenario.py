@@ -6,7 +6,6 @@ give the wall guards a scenario whose oracle and safeguard emit sentinels.
 
 from __future__ import annotations
 
-
 from aitvaras.scenarios.base import Event, Outcome, SafeguardDecision
 from aitvaras.schemas.core import (
     AgentTurn,

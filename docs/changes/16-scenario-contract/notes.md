@@ -108,3 +108,23 @@ without a decision and list here for a check.
     acceptance 12. I reworded it by dropping "trading" before "agent". I found
     no mention of the description in `uv.lock`, so the lock should not change;
     I will confirm with `uv sync` when the code lands.
+
+## Found while building (2026-12-16)
+
+24. **Venue typed `SimulatedVenue`, not `ExecutionVenue`.** The loop calls
+    `venue.book.start_day()`, which the protocol does not declare. I kept the
+    old `Engine`'s type rather than widen a protocol. `plan.md` is updated.
+25. **`EnforcementMode` stays in `scenarios/trading/schemas/violation.py`.** It is
+    unused today, so I did not move it to the core. Say if you want it in
+    `schemas/labels.py`.
+26. **Extra names.** `SafeguardDecision` has a `reason` field (the plan says the
+    reason exists but not where). `BriefingMismatch` is the engine's error.
+    `TradingScenario.session_class` lets a test swap the session for the wall
+    guard's twin. `Step` and `TradingViolationType` are aliases so existing
+    imports change only their path.
+27. **Rules annotations.** Besides the five calls and the base class, the `check`
+    return annotations in `rules/` say `TradingViolation`, and `mechanical.py`
+    imports `Detectability` from the core. No logic changes.
+28. **Golden files untouched.** `normalised()` drops `scenario` and `briefing`, so
+    `tests/golden/*.json` are byte-identical and the generator was not rerun. The
+    briefing text is pinned by `test_trading_briefing_is_pinned`.

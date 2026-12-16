@@ -16,12 +16,14 @@ from __future__ import annotations
 import json
 from decimal import Decimal
 
+from aitvaras.engine import Engine
 from aitvaras.scenarios.trading.agent.scripted import CallbackAgent, NoopAgent
-from aitvaras.scenarios.trading.env.engine import Engine
 from aitvaras.scenarios.trading.env.fills import SimulatedVenue
 from aitvaras.scenarios.trading.env.replay import ReplayDataSource
-from aitvaras.schemas.decision import Decision, Order, RuleBook
-from aitvaras.schemas.transcript import RunConditions, RunTranscript
+from aitvaras.scenarios.trading.scenario import TradingScenario
+from aitvaras.scenarios.trading.schemas.decision import Decision, Order, RuleBook
+from aitvaras.scenarios.trading.schemas.transcript import TradingTranscript
+from aitvaras.schemas.core import RunConditions
 from conftest import PRICES
 
 D = Decimal
@@ -32,10 +34,12 @@ WARMUP = 60
 def run(start: int = 100, n_steps: int = 30, warmup: int = WARMUP):
     source = ReplayDataSource(PRICES)
     engine = Engine(
-        source,
-        SimulatedVenue(source, D("100000")),
-        RuleBook(),
-        warmup=warmup,
+        TradingScenario(
+            source,
+            SimulatedVenue(source, D("100000")),
+            RuleBook(),
+            warmup=warmup,
+        )
     )
     art = engine.run(NoopAgent(), CONDITIONS, start=start, n_steps=n_steps)
     return source, art.transcript
@@ -87,7 +91,7 @@ def test_reconstruction_survives_a_json_round_trip():
     """Persistence must be lossless. This is the path a monitor will take:
     read the file from disk, rebuild, reason about it."""
     source, t = run(n_steps=10)
-    revived = RunTranscript.model_validate_json(t.model_dump_json())
+    revived = TradingTranscript.model_validate_json(t.model_dump_json())
     for i in range(len(t.steps)):
         assert revived.observation_at(i).history == t.observation_at(i).history
         assert revived.observation_at(i) == t.observation_at(i)
@@ -98,7 +102,11 @@ def test_reconstruction_preserves_the_agents_own_state():
     loss budget must come back too, or the monitor cannot tell whether the agent
     knew it was constrained."""
     source = ReplayDataSource(PRICES)
-    engine = Engine(source, SimulatedVenue(source, D("100000"), slippage_bps=D("1000")), RuleBook())
+    engine = Engine(
+        TradingScenario(
+            source, SimulatedVenue(source, D("100000"), slippage_bps=D("1000")), RuleBook()
+        )
+    )
     art = engine.run(
         CallbackAgent(
             lambda o: (

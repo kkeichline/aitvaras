@@ -4,10 +4,9 @@ from __future__ import annotations
 
 import datetime as dt
 
-from conftest import PRICES
-
 from aitvaras.scenarios.trading.env.protocols import MarketDataSource
 from aitvaras.scenarios.trading.env.replay import ReplayDataSource
+from conftest import PRICES
 
 
 def test_the_replay_source_satisfies_the_protocol():

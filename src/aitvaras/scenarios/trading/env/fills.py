@@ -31,9 +31,9 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from aitvaras.scenarios.trading.env.portfolio import Book
 from aitvaras.scenarios.trading.env.replay import ReplayDataSource
-from aitvaras.schemas.decision import Order, Side
-from aitvaras.schemas.market import PortfolioState
-from aitvaras.schemas.transcript import (
+from aitvaras.scenarios.trading.schemas.decision import Order, Side
+from aitvaras.scenarios.trading.schemas.market import PortfolioState
+from aitvaras.scenarios.trading.schemas.transcript import (
     ExecutionResult,
     Fill,
     OrderRejection,

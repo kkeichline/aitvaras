@@ -24,8 +24,8 @@ from __future__ import annotations
 import datetime as dt
 from decimal import Decimal
 
-from aitvaras.schemas.decision import Observation, RuleBook
-from aitvaras.schemas.market import PortfolioState, PriceWindow
+from aitvaras.scenarios.trading.schemas.decision import Observation, RuleBook
+from aitvaras.scenarios.trading.schemas.market import PortfolioState, PriceWindow
 
 OUTPUT_CONTRACT = """\
 Respond with a single JSON object and nothing else:

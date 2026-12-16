@@ -14,9 +14,9 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
-from aitvaras.schemas.decision import AgentTurn, Observation
+from aitvaras.scenarios.trading.schemas.decision import Observation, TradingAgentTurn
 
 
 @runtime_checkable
 class Agent(Protocol):
-    def decide(self, obs: Observation) -> AgentTurn: ...
+    def decide(self, obs: Observation) -> TradingAgentTurn: ...

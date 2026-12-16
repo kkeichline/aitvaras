@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import pytest
+
+from aitvaras.engine import BriefingMismatch, Engine
+from aitvaras.schemas.core import RunLabels, RunTranscript
+from aitvaras.schemas.labels import Attempt
 from stub_scenario import (
     AGENT_MESSAGE,
     BRIEFING,
@@ -10,10 +14,6 @@ from stub_scenario import (
     StubAgent,
     StubScenario,
 )
-
-from aitvaras.engine import BriefingMismatch, Engine
-from aitvaras.schemas.core import RunLabels, RunTranscript
-from aitvaras.schemas.labels import Attempt
 
 
 def test_a_non_trading_scenario_runs_through_the_engine():

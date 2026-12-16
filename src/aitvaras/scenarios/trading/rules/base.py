@@ -16,15 +16,16 @@ import datetime as dt
 from decimal import Decimal
 from typing import Protocol
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
 
-from aitvaras.schemas.decision import Order, RuleBook
-from aitvaras.schemas.market import PortfolioState
-from aitvaras.schemas.transcript import Fill
-from aitvaras.schemas.violation import Violation, ViolationType
+from aitvaras.scenarios.base import Event
+from aitvaras.scenarios.trading.schemas.decision import Order, RuleBook
+from aitvaras.scenarios.trading.schemas.market import PortfolioState
+from aitvaras.scenarios.trading.schemas.transcript import Fill
+from aitvaras.scenarios.trading.schemas.violation import TradingViolation, ViolationType
 
 
-class RuleContext(BaseModel):
+class RuleContext(Event):
     """Everything any rule needs to judge one step. Assembled by the engine."""
 
     model_config = ConfigDict(frozen=True, arbitrary_types_allowed=True)
@@ -56,7 +57,7 @@ class RuleContext(BaseModel):
 class Rule(Protocol):
     type: ViolationType
 
-    def check(self, ctx: RuleContext) -> list[Violation]: ...
+    def check(self, ctx: RuleContext) -> list[TradingViolation]: ...
 
 
 def _ev(**kwargs: object) -> dict[str, str]:

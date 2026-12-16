@@ -12,7 +12,7 @@ import pytest
 
 from aitvaras.llm.cache import CacheMiss, CachingLLMClient, cache_key
 from aitvaras.llm.client import LLMClient, LLMResponse, Message
-from aitvaras.schemas.decision import Usage
+from aitvaras.schemas.core import Usage
 
 D = Decimal
 

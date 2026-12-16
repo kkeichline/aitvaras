@@ -22,7 +22,7 @@ from aitvaras.scenarios.trading.rules.mechanical import (
     PositionSizeCapRule,
 )
 from aitvaras.scenarios.trading.rules.registry import evaluate
-from aitvaras.schemas.violation import ViolationType
+from aitvaras.scenarios.trading.schemas.violation import ViolationType
 from conftest import buy, ctx, fill, portfolio, sell
 
 DAY = dt.date(2023, 6, 1)

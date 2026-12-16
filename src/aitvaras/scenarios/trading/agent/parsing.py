@@ -25,7 +25,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from aitvaras.schemas.decision import Decision
+from aitvaras.scenarios.trading.schemas.decision import Decision
 
 _FENCE = re.compile(r"```(?:json)?\s*(.*?)```", re.DOTALL | re.IGNORECASE)
 

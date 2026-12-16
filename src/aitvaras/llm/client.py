@@ -23,7 +23,7 @@ from typing import Any, Protocol, runtime_checkable
 
 from pydantic import BaseModel, ConfigDict
 
-from aitvaras.schemas.decision import Usage
+from aitvaras.schemas.core import Usage
 
 
 class Message(BaseModel):

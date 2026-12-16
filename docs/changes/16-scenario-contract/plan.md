@@ -72,8 +72,11 @@ src/aitvaras/
 `src/aitvaras/scenarios/trading/env/engine.py` is deleted; its loop body moves to
 `TradingSession` and the shell to `src/aitvaras/engine.py`. `session.py` and
 `scenario.py` are outside `env/`, so they type the source as `MarketDataSource`
-and the venue as `ExecutionVenue` (the protocols in `env/protocols.py`), never
-`ReplayDataSource`; invariant 3 still holds.
+and the venue as `SimulatedVenue` (from `env/fills.py`), never
+`ReplayDataSource`; invariant 3 still holds. (Departure found while building:
+this plan first said `ExecutionVenue`, but the loop calls `venue.book.start_day()`,
+which the protocol does not declare, and widening a protocol for a future broker
+venue is a separate decision. The old `Engine` typed it `SimulatedVenue` too.)
 
 **Protocol gap (review finding 1).** The cooldown logic that moves into
 `TradingSession` calls `next_trading_day` (`env/engine.py:192`). Today that works
@@ -82,7 +85,7 @@ only because `Engine` types its source as the concrete `ReplayDataSource`. So
 `next_trading_day(self, day: dt.date, offset: int = 1) -> dt.date | None`, the
 signature `ReplayDataSource` already has (`env/replay.py:114`). `price_on` stays;
 the session does not call it, the fill simulator does. `TradingScenario.__init__`
-takes `source: MarketDataSource` and `venue: ExecutionVenue`, and so does
+takes `source: MarketDataSource` and `venue: SimulatedVenue`, and so does
 `TradingSession`. Test (new,
 `tests/test_trading_protocols.py`): `ReplayDataSource` satisfies
 `isinstance(..., MarketDataSource)`, and a stub lacking `next_trading_day` does
@@ -391,7 +394,10 @@ change:
   docstring. Without this, wall guard 1 could not tell a leaked `RuleContext` from
   any other model. Also in this file: imports of `Violation`, `ViolationType`,
   `Order`, `RuleBook`, `Fill`, `PortfolioState` to the new trading schema paths.
-- `rules/registry.py`: imports only.
+- `rules/registry.py`: imports, and the `Violation` return annotations become
+  `TradingViolation`. (`rules/mechanical.py` and `rules/base.py` get the same
+  annotation change on `check`, and `Detectability` is imported from
+  `aitvaras.schemas.labels`. Found while building; no behaviour changes.)
 
 No rule's logic, arguments or output values change. Test (new, in
 `tests/test_core_wall.py`): `issubclass(RuleContext, Event)`. *Twin:* the same
@@ -537,8 +543,10 @@ with `TradingTranscript`, assert `scenario == "trading"`.
 `tests/test_golden_trading.py` (a #10 test, not protected) compares parsed dicts;
 it changes by removing `scenario` and `briefing` from the new dump before
 comparing, and gains one assertion that the transcript's `briefing` equals the
-exact text in "Trading's briefing: the exact text" for the default `RuleBook`.
-Listed for approval. `scripts/gen_golden_trading_run.py` is not rerun for this.
+exact text in "Trading's briefing: the exact text" for the golden `RuleBook`.
+Built as: the removal is in `golden_run.normalised` (so the generator script stays
+consistent with the golden files), and the pin is a new test in
+`test_golden_trading.py`. Listed for approval. `scripts/gen_golden_trading_run.py` is not rerun for this.
 
 `observation_at` moves to `TradingTranscript` with its body unchanged except that
 the rebuilt `Observation` takes `briefing=self.briefing`; the existing

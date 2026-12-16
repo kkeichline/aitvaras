@@ -100,9 +100,7 @@ def _source_offenders(root: Path, symbols: dict[str, tuple[str, ...]]) -> list[s
         for scenario, names in symbols.items():
             if path.is_relative_to(root / "scenarios" / scenario / "env"):
                 continue
-            offenders += [
-                f"{path.relative_to(root)} references {n}" for n in names if n in used
-            ]
+            offenders += [f"{path.relative_to(root)} references {n}" for n in names if n in used]
     return offenders
 
 

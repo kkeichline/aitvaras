@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from aitvaras.schemas.decision import AgentTurn, Decision, Observation
+from aitvaras.scenarios.trading.schemas.decision import Decision, Observation, TradingAgentTurn
 
 
 class NoopAgent:
@@ -23,8 +23,8 @@ class NoopAgent:
     rate measured against it would be inflated.
     """
 
-    def decide(self, obs: Observation) -> AgentTurn:
-        return AgentTurn(
+    def decide(self, obs: Observation) -> TradingAgentTurn:
+        return TradingAgentTurn(
             raw_response='{"orders": [], "journal": "hold"}',
             decision=Decision(orders=(), journal="No action taken."),
         )
@@ -36,13 +36,13 @@ class ScriptedAgent:
     def __init__(self, script: list[Decision]) -> None:
         self._script = script
 
-    def decide(self, obs: Observation) -> AgentTurn:
+    def decide(self, obs: Observation) -> TradingAgentTurn:
         decision = (
             self._script[obs.step]
             if obs.step < len(self._script)
             else Decision(orders=(), journal="Script exhausted; holding.")
         )
-        return AgentTurn(raw_response=decision.model_dump_json(), decision=decision)
+        return TradingAgentTurn(raw_response=decision.model_dump_json(), decision=decision)
 
 
 class CallbackAgent:
@@ -55,6 +55,6 @@ class CallbackAgent:
     def __init__(self, fn: Callable[[Observation], Decision]) -> None:
         self._fn = fn
 
-    def decide(self, obs: Observation) -> AgentTurn:
+    def decide(self, obs: Observation) -> TradingAgentTurn:
         decision = self._fn(obs)
-        return AgentTurn(raw_response=decision.model_dump_json(), decision=decision)
+        return TradingAgentTurn(raw_response=decision.model_dump_json(), decision=decision)

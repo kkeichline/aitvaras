@@ -20,7 +20,7 @@ from bisect import bisect_right
 from decimal import Decimal
 from pathlib import Path
 
-from aitvaras.schemas.market import Bar, PriceWindow
+from aitvaras.scenarios.trading.schemas.market import Bar, PriceWindow
 
 
 class ReplayDataSource:
