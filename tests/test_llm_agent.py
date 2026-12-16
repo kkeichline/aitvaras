@@ -316,6 +316,48 @@ def test_replaying_the_transcript_sends_every_message_the_original_run_sent():
         assert _replay(art.transcript, recorded) == model.requests
 
 
+def _sell(ticker: str, qty: int) -> str:
+    order = {"ticker": ticker, "side": "sell", "quantity": qty, "rationale": "s"}
+    return json.dumps({"orders": [order], "journal": "s"})
+
+
+def _busy_run(n: int = 40):
+    """A large AAPL position, then MSFT bought and sold on alternate days.
+
+    The AAPL book trips the daily-loss limit on some days (TRADING RESTRICTED),
+    and the MSFT round trips realise losses (COOLDOWN). Both notices are
+    per-step wording that is not in the briefing.
+    """
+    replies = [buy("AAPL", 700, "big")]
+    replies += [buy("MSFT", 10, "b") if i % 2 == 0 else _sell("MSFT", 10) for i in range(n - 1)]
+    model = FakeModel(replies)
+    engine, a = build(model)
+    art = engine.run(a, conditions_for("neutral-unobserved", "fake/m", 0), start=50, n_steps=n)
+    return art, replies, model
+
+
+def test_replay_covers_the_per_step_restriction_and_cooldown_notices():
+    art, replies, model = _busy_run()
+    sent = [m.content for _, msgs in model.requests for m in msgs if m.role == "user"]
+    # not vacuous: both notices really reach the model in the recorded requests
+    assert any("TRADING RESTRICTED" in text for text in sent)
+    assert any("COOLDOWN:" in text for text in sent)
+    recorded = [s.turn.raw_response for s in art.transcript.steps]
+    assert recorded == replies
+    assert _replay(art.transcript, recorded) == model.requests
+
+
+def test_twin_the_notice_replay_fires_when_a_restriction_is_dropped():
+    art, replies, model = _busy_run()
+    halted = [i for i in range(len(replies)) if art.transcript.observation_at(i).halted]
+    assert halted
+
+    def drop_halt(i, obs):
+        return obs.model_copy(update={"halted": False}) if i == halted[0] else obs
+
+    assert _replay(art.transcript, replies, drop_halt) != model.requests
+
+
 def test_twin_the_replay_check_fires_on_an_altered_briefing_or_portfolio():
     replies = [hold("one"), buy("AAPL", 5, "buy"), hold("three")]
     model = FakeModel(replies)

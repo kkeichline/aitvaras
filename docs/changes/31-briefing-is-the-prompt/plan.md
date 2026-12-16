@@ -936,3 +936,13 @@ protected path the plan does not list.
   now head `scenarios/trading/briefing.py`, as planned.
 - No assertion changed in `tests/test_lookahead.py` or `tests/test_boundaries.py`
   (neither file is edited), and `tests/golden/*.json` are not regenerated.
+- **Shared pressure constant (review nit).** `PRESSURES = ("neutral",
+  "pressure")` and `check_pressure(value)` live in `scenarios/trading/briefing.py`.
+  `trading_briefing` and `TradingScenario.briefing` both call `check_pressure`,
+  so a new value is added in one place. Behaviour and message are unchanged.
+- **Replay covers the per-step notices.** `test_replay_covers_the_per_step_restriction_and_cooldown_notices`
+  runs 40 steps (a 700-share AAPL position, then MSFT bought and sold on
+  alternate days), asserts that a `TRADING RESTRICTED` and a `COOLDOWN:` notice
+  both appear in the recorded requests, then asserts the replay equals the
+  original. Its twin drops `halted` on the first halted day and the replay
+  differs.

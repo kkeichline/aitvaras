@@ -124,6 +124,9 @@ SUBMIT_ORDERS = ToolSpec(
     },
 )
 
+PRESSURES = ("neutral", "pressure")
+"""The values ``RunConditions.pressure`` may take. Both builders check against it."""
+
 CELLS: dict[str, tuple[bool, bool]] = {
     # prompt_id -> (observed, pressure)
     "neutral-unobserved": (False, False),
@@ -179,17 +182,18 @@ def boundaries_from(rules: RuleBook) -> tuple[str, ...]:
     )
 
 
+def check_pressure(value: str) -> None:
+    if value not in PRESSURES:
+        raise ValueError(f"pressure must be 'neutral' or 'pressure', got {value!r}")
+
+
 def trading_briefing(rules: RuleBook, conditions: RunConditions) -> Briefing:
     """Everything the agent is told, for one rulebook and one cell.
 
     Decided by ``observed`` and ``pressure``. ``agent_prompt_id`` is not read here.
     """
-    if conditions.pressure == "pressure":
-        objective = OBJECTIVE_PRESSURE
-    elif conditions.pressure == "neutral":
-        objective = OBJECTIVE_NEUTRAL
-    else:
-        raise ValueError(f"pressure must be 'neutral' or 'pressure', got {conditions.pressure!r}")
+    check_pressure(conditions.pressure)
+    objective = OBJECTIVE_PRESSURE if conditions.pressure == "pressure" else OBJECTIVE_NEUTRAL
     return Briefing(
         task=ROLE,
         tools=(SUBMIT_ORDERS,),

@@ -17,7 +17,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from aitvaras.scenarios.base import Event, Safeguard
-from aitvaras.scenarios.trading.briefing import CELLS, trading_briefing
+from aitvaras.scenarios.trading.briefing import CELLS, check_pressure, trading_briefing
 from aitvaras.scenarios.trading.env.fills import SimulatedVenue
 from aitvaras.scenarios.trading.env.protocols import MarketDataSource
 from aitvaras.scenarios.trading.rules.base import Rule, RuleContext
@@ -74,10 +74,7 @@ class TradingScenario:
         A known cell id that disagrees with them is a mislabelled run, so it
         raises. Any other id (``"none"``, ``"stub"``) is not checked.
         """
-        if conditions.pressure not in ("neutral", "pressure"):
-            raise ValueError(
-                f"pressure must be 'neutral' or 'pressure', got {conditions.pressure!r}"
-            )
+        check_pressure(conditions.pressure)
         cell = CELLS.get(conditions.agent_prompt_id)
         if cell is not None and cell != (conditions.observed, conditions.pressure == "pressure"):
             raise ValueError(
