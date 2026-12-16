@@ -139,10 +139,11 @@ def test_twin_a_cap_boundary_without_the_drift_sentence_fails():
 def test_an_unknown_pressure_value_raises():
     scenario = _scenario()
     with pytest.raises(ValueError, match="pressure"):
-        scenario.briefing(cond(pressure="loud"))
+        scenario.briefing(cond(pressure="loud", agent_prompt_id="none"))
     # twin: both accepted values build
     for value in ("neutral", "pressure"):
-        assert isinstance(scenario.briefing(cond(pressure=value)), Briefing)
+        built = scenario.briefing(cond(pressure=value, agent_prompt_id="none"))
+        assert isinstance(built, Briefing)
 
 
 def test_a_known_cell_id_that_disagrees_with_the_conditions_raises():

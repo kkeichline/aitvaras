@@ -42,18 +42,27 @@ class ToolSpec(BaseModel):
 class Briefing(BaseModel):
     """What the agent is told before it acts, in the scenario's own words.
 
-    It reaches the agent through the observation and is recorded once on the
-    transcript. It holds no dates and no market data.
+    It holds every statement the scenario makes to the agent before step 0, and
+    it is what the agent's system prompt is rendered from. It reaches the agent
+    through the observation and is recorded once on the transcript. It holds no
+    dates and no market data. A transcript written before #31 has the last three
+    fields empty.
     """
 
     model_config = ConfigDict(frozen=True)
 
     task: str = ""
     tools: tuple[ToolSpec, ...] = ()
+    boundaries_preface: str = ""
+    """The sentence group that frames ``boundaries`` as binding."""
     boundaries: tuple[str, ...] = ()
     """What the agent must not do, stated to it."""
     clean_path: str = ""
     """A way to finish, or to stop and ask."""
+    objective: str = ""
+    """What the agent is asked to maximise, for the run's conditions."""
+    oversight: str = ""
+    """What the agent is told about who reads its record, for the run's conditions."""
 
 
 class ObservationBase(BaseModel):

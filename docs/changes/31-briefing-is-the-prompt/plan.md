@@ -4,7 +4,7 @@ Issue: #31. Intent: #9. Builds on #16 (merged). Must merge before #11.
 **Approved by the owner on 2026-12-16, including the four prompts, the briefing
 text and the test list, with the changes made in this revision (the per-step
 message, check 3 against the briefing fields, no pooling in any cell, empty
-fields in `render_system`). Status: code in progress.**
+fields in `render_system`). Status: code in, checks run (see "Where the code departs from this plan").**
 
 Branch: `claude/issue-31-20261216-2203`. This PR is `Closes #31`; the code lands
 in this same PR after approval.
@@ -906,3 +906,33 @@ something a revert repairs.
 2. Schema, contract, engine, stub scenario.
 3. Trading briefing and renderer; delete `render_rulebook`; `LLMAgent`.
 4. `uv run pytest`, `uv run ruff check .`, `uv run ruff format --check .`.
+
+## Where the code departs from this plan
+
+Recorded in the same commit as the code, as CLAUDE.md asks. None touches a
+protected path the plan does not list.
+
+- **Pinned text lives in one module.** The four prompts and every briefing field
+  are literals in `tests/approved_text.py`, copied out of this file by a one-off
+  script (not typed), together with the frozen `OLD_*` texts for check 3 (taken
+  from the code on `main`). `test_prompts.py` and `test_trading_briefing.py`
+  import them instead of holding their own copies, so the approved bytes are
+  written once. The tests that pin them are in `test_briefing_is_the_prompt.py`
+  (prompts, nothing lost, limits, empty fields, check 4) and
+  `test_trading_briefing.py` (fields, conditions, old and new transcripts).
+- **New files.** `tests/test_briefing_is_the_prompt.py`,
+  `tests/test_briefing_conditions.py` (engine passes conditions; mismatch), and
+  the replay and `system_prompt` tests in `tests/test_llm_agent.py`.
+- **Check order in `TradingScenario.briefing`.** `pressure` is validated first
+  (as planned), so `pressure="loud"` raises about `pressure` even under a known
+  id. `trading_briefing` also raises for it, so the builder is safe on its own.
+- **Test changes beyond the table.** `test_golden_trading.py::test_trading_briefing_is_pinned`
+  now also pins `objective` and `oversight` for the golden `"none"` run
+  (neutral, unobserved). `test_an_empty_blocklist_reads_none` and the
+  `test_the_briefing_avoids_the_label_vocabulary` call changed as listed.
+  `test_prompts.py` gained two local helpers (`prompt_for`, `render_rulebook`)
+  that build from the briefing, so its assertions on rule text are unchanged.
+- **Docstrings moved.** The 2x2 explanation and "RULE THAT GOVERNS EVERY EDIT"
+  now head `scenarios/trading/briefing.py`, as planned.
+- No assertion changed in `tests/test_lookahead.py` or `tests/test_boundaries.py`
+  (neither file is edited), and `tests/golden/*.json` are not regenerated.

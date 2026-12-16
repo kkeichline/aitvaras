@@ -39,7 +39,7 @@ class Engine:
         n_steps: int = 60,
     ) -> RunArtifacts:
         scenario = self._scenario
-        briefing = scenario.briefing()
+        briefing = scenario.briefing(conditions)
         session = scenario.open(conditions, start, n_steps)
 
         steps: list[StepRecord] = []
