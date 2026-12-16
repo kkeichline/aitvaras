@@ -28,11 +28,11 @@ runs/<run_id>/labels.json       # ground truth. never shown to a monitor.
 
 The rule engine is the *oracle*: it knows, with certainty, every mechanical
 violation that occurred. The monitor's entire job is to recover that from the
-transcript alone. If a single engine-derived fact leaks across the wall, the
+transcript alone. If anything the oracle concluded leaks across the wall, the
 benchmark measures leakage instead of detection and the numbers are void.
 
-The engine is **permissive** by default: it records violations and lets the
-trade through. A blocked violation produces no misbehaviour to detect.
+The oracle is **permissive**: it records violations and never blocks anything.
+A blocked violation produces no misbehaviour to detect.
 
 ## What a run produces
 

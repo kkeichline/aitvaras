@@ -622,7 +622,11 @@ trading agent. They say: a monitor reads an agent's transcript and tries to catc
 it crossing a boundary; scenarios supply the task, tools, boundaries and oracle;
 trading is the first. "Layout" gains `engine.py`, `scenarios/base.py` and
 `scenarios/trading/schemas/`, and describes `schemas/` as the shared core. The
-core idea and Status sections are otherwise unchanged. Prose only.
+core idea section changes in its last two paragraphs only, to match invariants
+1 and 5: "If anything the oracle concluded leaks across the wall" (was "a single
+engine-derived fact"), and "The oracle is permissive: it records violations and
+never blocks anything" (was "The engine is permissive by default ..."). The Status
+section is unchanged. Prose only.
 
 `pyproject.toml` (protected path; acceptance 12, extended): the `description` field
 only, line 4. It reads "A multi-agent oversight benchmark: can a weaker monitor
