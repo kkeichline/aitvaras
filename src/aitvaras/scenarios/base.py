@@ -112,7 +112,9 @@ class Scenario(Protocol):
     name: str
     """Stable id, written to ``transcript.scenario``."""
 
-    def briefing(self) -> Briefing: ...
+    def briefing(self, conditions: RunConditions) -> Briefing:
+        """Everything the agent is told before step 0, for these conditions."""
+        ...
 
     def safeguards(self) -> tuple[Safeguard, ...]: ...
 

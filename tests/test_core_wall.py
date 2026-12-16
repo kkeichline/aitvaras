@@ -272,9 +272,7 @@ def _llm_run(tamper: bool = False) -> tuple[RecordingModel, str, int]:
         for i in range(n)
     ]
     model = RecordingModel(replies, tamper=tamper)
-    agent = LLMAgent(
-        model, model="fake/m", prompt_id="neutral-unobserved", rules=build_scenario().rulebook
-    )
+    agent = LLMAgent(model, model="fake/m")
     art = Engine(sentinel_scenario()).run(agent, CONDITIONS, start=0, n_steps=n)
     return model, art.transcript.model_dump_json(), len(art.transcript.steps)
 

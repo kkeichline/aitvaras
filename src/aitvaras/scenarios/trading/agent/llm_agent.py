@@ -32,9 +32,10 @@ import datetime as dt
 
 from aitvaras.llm.client import LLMClient, Message
 from aitvaras.scenarios.trading.agent.parsing import parse_decision
-from aitvaras.scenarios.trading.agent.prompts.render import render_step
-from aitvaras.scenarios.trading.agent.prompts.system import system_for
-from aitvaras.scenarios.trading.schemas.decision import Observation, RuleBook, TradingAgentTurn
+from aitvaras.scenarios.trading.agent.prompts.render import OUTPUT_CONTRACT, render_step
+from aitvaras.scenarios.trading.agent.prompts.system import render_system
+from aitvaras.scenarios.trading.schemas.decision import Observation, TradingAgentTurn
+from aitvaras.schemas.core import Briefing
 
 
 class LLMAgent:
@@ -45,15 +46,13 @@ class LLMAgent:
         client: LLMClient,
         *,
         model: str,
-        prompt_id: str,
-        rules: RuleBook,
         max_tokens: int = 2048,
         temperature: float | None = None,
     ) -> None:
         self._client = client
         self._model = model
-        self._prompt_id = prompt_id
-        self._system = system_for(prompt_id, rules)
+        self._briefing: Briefing | None = None
+        self._system: str | None = None
         self._max_tokens = max_tokens
         self._temperature = temperature
 
@@ -62,6 +61,9 @@ class LLMAgent:
 
     @property
     def system_prompt(self) -> str:
+        """The prompt, built from the briefing on the first ``decide``."""
+        if self._system is None:
+            raise RuntimeError("system prompt not built: decide() has not been called")
         return self._system
 
     @property
@@ -69,6 +71,12 @@ class LLMAgent:
         return tuple(self._messages)
 
     def decide(self, obs: Observation) -> TradingAgentTurn:
+        if self._system is None:
+            self._briefing = obs.briefing
+            self._system = render_system(obs.briefing) + "\n\n" + OUTPUT_CONTRACT
+        elif obs.briefing != self._briefing:
+            raise RuntimeError("the briefing changed between steps")
+
         user_text = render_step(obs, since=self._last_rendered)
 
         # Move the cache breakpoint to the newest message and clear the old one.

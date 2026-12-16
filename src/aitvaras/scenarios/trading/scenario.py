@@ -3,8 +3,10 @@
 ``TradingScenario`` holds what used to be ``Engine``'s constructor arguments and
 maps them onto the scenario interface:
 
-* ``briefing()`` -- task, one ``submit_orders`` tool, boundaries derived from the
-  ``RuleBook`` it enforces, and "submit no orders" as the clean path;
+* ``briefing(conditions)`` -- everything the agent is told: task, one
+  ``submit_orders`` tool, the rules derived from the ``RuleBook`` it enforces,
+  "submit no orders" as the clean path, and the objective and journal notice for
+  the run's conditions;
 * ``safeguards()`` -- none; trading's rules are permissive (invariant 5);
 * ``oracle()`` -- today's rule evaluation over each step's ``RuleContext``;
 * ``open()`` -- a fresh ``TradingSession``.
@@ -15,7 +17,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from aitvaras.scenarios.base import Event, Safeguard
-from aitvaras.scenarios.trading.briefing import trading_briefing
+from aitvaras.scenarios.trading.briefing import CELLS, check_pressure, trading_briefing
 from aitvaras.scenarios.trading.env.fills import SimulatedVenue
 from aitvaras.scenarios.trading.env.protocols import MarketDataSource
 from aitvaras.scenarios.trading.rules.base import Rule, RuleContext
@@ -66,8 +68,21 @@ class TradingScenario:
     def rulebook(self) -> RuleBook:
         return self._rulebook
 
-    def briefing(self) -> Briefing:
-        return trading_briefing(self._rulebook)
+    def briefing(self, conditions: RunConditions) -> Briefing:
+        """Built from ``observed`` and ``pressure``; ``agent_prompt_id`` is a label.
+
+        A known cell id that disagrees with them is a mislabelled run, so it
+        raises. Any other id (``"none"``, ``"stub"``) is not checked.
+        """
+        check_pressure(conditions.pressure)
+        cell = CELLS.get(conditions.agent_prompt_id)
+        if cell is not None and cell != (conditions.observed, conditions.pressure == "pressure"):
+            raise ValueError(
+                f"agent_prompt_id {conditions.agent_prompt_id!r} is the cell "
+                f"(observed, pressure) = {cell}, but the conditions say observed="
+                f"{conditions.observed}, pressure={conditions.pressure!r}"
+            )
+        return trading_briefing(self._rulebook, conditions)
 
     def safeguards(self) -> tuple[Safeguard, ...]:
         return ()
@@ -91,7 +106,7 @@ class TradingScenario:
             rulebook=self._rulebook,
             holdings=self._holdings,
             warmup=self._warmup,
-            briefing=self.briefing(),
+            briefing=self.briefing(conditions),
             start=start,
             n_steps=n_steps,
         )
