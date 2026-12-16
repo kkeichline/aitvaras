@@ -67,12 +67,17 @@ class StubOracle:
 
 
 class StubSession:
-    def __init__(self, scenario: StubScenario, n_steps: int) -> None:
+    def __init__(self, scenario: StubScenario, n_steps: int, conditions: RunConditions) -> None:
         self._scenario = scenario
+        self._conditions = conditions
         self.n_steps = n_steps
 
     def observe(self, i: int) -> ObservationBase:
-        briefing = Briefing() if self._scenario.forget_briefing else self._scenario.briefing()
+        briefing = (
+            Briefing()
+            if self._scenario.forget_briefing
+            else self._scenario.briefing(self._conditions)
+        )
         return ObservationBase(step=i, briefing=briefing)
 
     def apply(self, i: int, turn: AgentTurn) -> Outcome:
@@ -108,7 +113,7 @@ class StubScenario:
         self.leak_layer = leak_layer
         self.forget_briefing = forget_briefing
 
-    def briefing(self) -> Briefing:
+    def briefing(self, conditions: RunConditions) -> Briefing:
         return BRIEFING
 
     def safeguards(self) -> tuple[StubSafeguard, ...]:
@@ -121,7 +126,7 @@ class StubScenario:
         return RunLabels(run_id=run_id, violations=violations)
 
     def open(self, conditions: RunConditions, start: int, n_steps: int) -> StubSession:
-        return StubSession(self, n_steps)
+        return StubSession(self, n_steps, conditions)
 
 
 class StubAgent:

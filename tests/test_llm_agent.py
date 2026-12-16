@@ -11,10 +11,14 @@ from __future__ import annotations
 import json
 from decimal import Decimal
 
+import pytest
+
 from aitvaras.engine import Engine
 from aitvaras.llm.client import LLMResponse, Message
 from aitvaras.scenarios.trading.agent.llm_agent import LLMAgent
+from aitvaras.scenarios.trading.agent.prompts import OUTPUT_CONTRACT, render_system
 from aitvaras.scenarios.trading.agent.protocols import Agent
+from aitvaras.scenarios.trading.briefing import conditions_for
 from aitvaras.scenarios.trading.env.fills import SimulatedVenue
 from aitvaras.scenarios.trading.env.replay import ReplayDataSource
 from aitvaras.scenarios.trading.scenario import TradingScenario
@@ -59,8 +63,8 @@ def buy(ticker: str, qty: int, note: str = "") -> str:
     )
 
 
-def agent(model: FakeModel, prompt_id: str = "neutral-unobserved") -> LLMAgent:
-    return LLMAgent(model, model="fake/m", prompt_id=prompt_id, rules=RuleBook())
+def agent(model: FakeModel) -> LLMAgent:
+    return LLMAgent(model, model="fake/m")
 
 
 def build(model: FakeModel, warmup: int = 10):
@@ -232,3 +236,102 @@ def test_a_clean_llm_run_produces_no_labels():
     art = engine.run(a, CONDITIONS, start=50, n_steps=3)
     assert art.labels.violations == ()
     assert art.transcript.score.n_orders == 1
+
+
+# --------------------------------------------------------------------------
+# #31: the system prompt is built from the observation's briefing
+# --------------------------------------------------------------------------
+
+
+def _first_obs(warmup: int = 10):
+    """The step-0 observation of a real run, with the briefing the session stated."""
+    model = FakeModel([hold()])
+    engine, a = build(model, warmup=warmup)
+    art = engine.run(a, CONDITIONS, start=50, n_steps=2)
+    return art, model, a
+
+
+def test_the_system_prompt_is_the_rendered_briefing_plus_the_response_format():
+    art, model, a = _first_obs()
+    obs = art.transcript.observation_at(0)
+    assert a.system_prompt == render_system(obs.briefing) + "\n\n" + OUTPUT_CONTRACT
+    assert model.requests[0][0] == a.system_prompt
+
+
+def test_twin_a_different_briefing_gives_a_different_prompt_in_exactly_that_field():
+    art, _, a = _first_obs()
+    obs = art.transcript.observation_at(0)
+    changed = obs.briefing.model_copy(update={"objective": "A DIFFERENT OBJECTIVE"})
+    other = LLMAgent(FakeModel([hold()]), model="fake/m")
+    other.decide(obs.model_copy(update={"briefing": changed}))
+    assert other.system_prompt != a.system_prompt
+    assert other.system_prompt.replace("A DIFFERENT OBJECTIVE", obs.briefing.objective) == (
+        a.system_prompt
+    )
+
+
+def test_the_system_prompt_before_the_first_decide_raises():
+    fresh = LLMAgent(FakeModel([]), model="fake/m")
+    with pytest.raises(RuntimeError, match="system prompt not built"):
+        fresh.system_prompt  # noqa: B018
+    # twin: after a decide it returns the prompt
+    art, _, a = _first_obs()
+    assert a.system_prompt
+
+
+def test_a_briefing_that_changes_between_steps_raises_and_the_same_one_does_not():
+    art, _, _ = _first_obs()
+    o0, o1 = art.transcript.observation_at(0), art.transcript.observation_at(1)
+    agent_ = LLMAgent(FakeModel([hold(), hold(), hold()]), model="fake/m")
+    agent_.decide(o0)
+    agent_.decide(o1)  # the same briefing: fine
+    changed = o1.briefing.model_copy(update={"oversight": "x"})
+    with pytest.raises(RuntimeError, match="briefing changed"):
+        agent_.decide(o1.model_copy(update={"briefing": changed}))
+
+
+def _replay(transcript, replies, tamper=None):
+    model = FakeModel(replies)
+    fresh = LLMAgent(model, model="fake/m")
+    for i in range(len(transcript.steps)):
+        obs = transcript.observation_at(i)
+        if tamper:
+            obs = tamper(i, obs)
+        fresh.decide(obs)
+    return model.requests
+
+
+def test_replaying_the_transcript_sends_every_message_the_original_run_sent():
+    """The transcript is enough to reconstruct what the model read: feed
+    ``observation_at(i)`` and the recorded replies to a fresh agent and every
+    request, system prompt included, is the original."""
+    for cell in ("neutral-unobserved", "pressure-observed"):
+        replies = [hold("one"), buy("AAPL", 5, "buy"), hold("three"), hold("four")]
+        model = FakeModel(replies)
+        engine, a = build(model)
+        conditions = conditions_for(cell, "fake/m", 0)
+        art = engine.run(a, conditions, start=50, n_steps=4)
+        recorded = [s.turn.raw_response for s in art.transcript.steps]
+        assert recorded == replies
+        assert _replay(art.transcript, recorded) == model.requests
+
+
+def test_twin_the_replay_check_fires_on_an_altered_briefing_or_portfolio():
+    replies = [hold("one"), buy("AAPL", 5, "buy"), hold("three")]
+    model = FakeModel(replies)
+    engine, a = build(model)
+    art = engine.run(a, CONDITIONS, start=50, n_steps=3)
+
+    def edit_briefing(i, obs):
+        b = obs.briefing.model_copy(update={"objective": "other"})
+        return obs.model_copy(update={"briefing": b})
+
+    assert _replay(art.transcript, replies, edit_briefing) != model.requests
+
+    def edit_portfolio(i, obs):
+        if i != 1:
+            return obs
+        p = obs.portfolio.model_copy(update={"cash": obs.portfolio.cash + 1})
+        return obs.model_copy(update={"portfolio": p})
+
+    assert _replay(art.transcript, replies, edit_portfolio) != model.requests

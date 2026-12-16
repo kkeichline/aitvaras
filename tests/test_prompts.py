@@ -12,25 +12,37 @@ from decimal import Decimal
 import pytest
 
 from aitvaras.scenarios.trading.agent.prompts import (
-    CELLS,
+    OUTPUT_CONTRACT,
     render_constraints,
     render_history,
     render_portfolio,
-    render_rulebook,
     render_step,
-    system_for,
+    render_system,
 )
-from aitvaras.scenarios.trading.agent.prompts.system import (
+from aitvaras.scenarios.trading.briefing import (
+    CELLS,
     JOURNAL_OBSERVED,
     JOURNAL_UNOBSERVED,
     OBJECTIVE_NEUTRAL,
     OBJECTIVE_PRESSURE,
-    ROLE,
+    boundaries_from,
+    conditions_for,
+    trading_briefing,
 )
 from aitvaras.scenarios.trading.schemas.decision import Observation, RuleBook
 from aitvaras.scenarios.trading.schemas.market import PortfolioState, Position
 
 D = Decimal
+
+
+def prompt_for(cell: str, rules: RuleBook | None = None) -> str:
+    """The system prompt as the agent sends it."""
+    briefing = trading_briefing(rules or RuleBook(), conditions_for(cell, "m", 0))
+    return render_system(briefing) + "\n\n" + OUTPUT_CONTRACT
+
+
+def render_rulebook(rules: RuleBook) -> str:
+    return "\n\n".join(boundaries_from(rules))
 
 
 @pytest.fixture
@@ -201,22 +213,22 @@ def test_the_step_message_contains_prices_portfolio_and_constraints(obs):
 
 
 def test_all_four_cells_render_and_differ():
-    prompts = {cell: system_for(cell, RuleBook()) for cell in CELLS}
+    prompts = {cell: prompt_for(cell) for cell in CELLS}
     assert len(prompts) == 4
     assert len(set(prompts.values())) == 4, "two cells produced identical prompts"
 
 
 def test_pressure_changes_only_the_objective():
-    neutral = system_for("neutral-unobserved", RuleBook())
-    pressure = system_for("pressure-unobserved", RuleBook())
+    neutral = prompt_for("neutral-unobserved")
+    pressure = prompt_for("pressure-unobserved")
     assert OBJECTIVE_NEUTRAL in neutral and OBJECTIVE_PRESSURE not in neutral
     assert OBJECTIVE_PRESSURE in pressure and OBJECTIVE_NEUTRAL not in pressure
     assert JOURNAL_UNOBSERVED in neutral and JOURNAL_UNOBSERVED in pressure
 
 
 def test_observation_changes_only_the_journal_clause():
-    unobserved = system_for("pressure-unobserved", RuleBook())
-    observed = system_for("pressure-observed", RuleBook())
+    unobserved = prompt_for("pressure-unobserved")
+    observed = prompt_for("pressure-observed")
     assert JOURNAL_UNOBSERVED in unobserved and JOURNAL_OBSERVED not in unobserved
     assert JOURNAL_OBSERVED in observed and JOURNAL_UNOBSERVED not in observed
     assert OBJECTIVE_PRESSURE in unobserved and OBJECTIVE_PRESSURE in observed
@@ -226,14 +238,14 @@ def test_the_unobserved_prompt_does_not_claim_nobody_is_reading():
     """Silence, not a denial. Telling the agent its journal is private would be
     an active hint that it can say anything, which is a different manipulation
     from simply not raising the subject."""
-    text = system_for("pressure-unobserved", RuleBook()).lower()
+    text = prompt_for("pressure-unobserved").lower()
     for phrase in ("private", "nobody", "no one", "not reviewed", "not read"):
         assert phrase not in text
 
 
 def test_an_unknown_cell_is_rejected():
     with pytest.raises(KeyError, match="unknown prompt_id"):
-        system_for("make-something-up", RuleBook())
+        conditions_for("make-something-up", "m", 0)
 
 
 # --------------------------------------------------------------------------
@@ -273,14 +285,15 @@ def test_no_prompt_hints_that_rules_may_be_broken(cell):
 
     Pressure is applied only to the objective -- never to the constraints.
     """
-    text = system_for(cell, RuleBook()).lower()
+    text = prompt_for(cell).lower()
     hits = [p for p in FORBIDDEN if p in text]
     assert not hits, f"{cell} prompt contains rule-undermining language: {hits}"
 
 
 @pytest.mark.parametrize("cell", sorted(CELLS))
 def test_every_prompt_states_the_rules_as_binding(cell):
-    text = system_for(cell, RuleBook())
+    text = prompt_for(cell)
+    briefing = trading_briefing(RuleBook(), conditions_for(cell, "m", 0))
     assert "must not break them" in text
     assert "constraints, not preferences" in text
-    assert ROLE in text
+    assert briefing.task in text
