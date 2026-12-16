@@ -111,18 +111,18 @@ without a decision and list here for a check.
 
 ## Found while building (2026-12-16)
 
-24. **Venue typed `SimulatedVenue`, not `ExecutionVenue`.** The loop calls
+24. **Venue typed `SimulatedVenue`, not `ExecutionVenue`: accepted.** The loop calls
     `venue.book.start_day()`, which the protocol does not declare. I kept the
     old `Engine`'s type rather than widen a protocol. `plan.md` is updated.
-25. **`EnforcementMode` stays in `scenarios/trading/schemas/violation.py`.** It is
+25. **`EnforcementMode` stays in `scenarios/trading/schemas/violation.py`: accepted.** It is
     unused today, so I did not move it to the core. Say if you want it in
     `schemas/labels.py`.
-26. **Extra names.** `SafeguardDecision` has a `reason` field (the plan says the
+26. **Extra names: accepted.** `SafeguardDecision` has a `reason` field (the plan says the
     reason exists but not where). `BriefingMismatch` is the engine's error.
     `TradingScenario.session_class` lets a test swap the session for the wall
     guard's twin. `Step` and `TradingViolationType` are aliases so existing
     imports change only their path.
-27. **Rules annotations.** Besides the five calls and the base class, the `check`
+27. **Rules annotations: accepted.** Besides the five calls and the base class, the `check`
     return annotations in `rules/` say `TradingViolation`, and `mechanical.py`
     imports `Detectability` from the core. No logic changes.
 28. **Golden files untouched.** `normalised()` drops `scenario` and `briefing`, so
