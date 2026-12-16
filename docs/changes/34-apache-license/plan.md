@@ -10,7 +10,7 @@ change starts from a `pyproject.toml` that already has no `[project.scripts]`.
 
 ## Change
 
-Three files change, and the plan and notes beside it:
+Four files change: two in the implementation, plus this plan and its notes:
 
 1. **`LICENSE`** (new, repository root): the Apache License 2.0 text,
    unmodified, from GitHub:
@@ -34,8 +34,9 @@ Three files change, and the plan and notes beside it:
      licence, and tools and PyPI read it. The older `license = { text = ... }`
      table and the `License ::` classifier are deprecated by PEP 639 and are
      not used.
-   - `license-files` makes the build ship `LICENSE` inside the wheel and sdist
-     (`dist-info/licenses/LICENSE`). Without it a built copy would name the
+   - `license-files` makes the build ship `LICENSE` inside the wheel
+     (`*.dist-info/licenses/LICENSE`) and the sdist (at the project root).
+     Without it a built copy would name the
      licence but not carry the text. hatchling also picks up `LICENSE*` by
      default, but listing it makes the intent explicit and fails the build if
      the file is missing.
