@@ -27,15 +27,16 @@ one line, plus the blank line that follows it). Nothing else changes:
 - `typer>=0.15` stays in `dependencies`; #2 needs it.
 - No other table, version or dependency is touched.
 
-Only `pyproject.toml` and this plan are edited.
+Only `pyproject.toml`, this plan and `notes.md` beside it are edited.
 
 ## Does `uv.lock` change?
 
-**No.** For the editable root package, `uv.lock` records only its name,
-version, source and dependencies. It does not record `[project.scripts]`
-(checked: the `aitvaras` block in `uv.lock` lists `pydantic`, `pyyaml` and
-`typer` and no entry points). Dependencies are unchanged, so the lock stays
-valid.
+**Expected: no.** For the editable root package, `uv.lock` records its name,
+version, source, dependencies, `[package.optional-dependencies]` (`litellm`)
+and `[package.dev-dependencies]` (`pytest`, `pytest-cov`, `ruff`). It has no
+entry-point field, so it does not record `[project.scripts]`. Dependencies are
+unchanged, so the lock should stay valid. This is read from the file and is
+unverified until the implementer runs `uv lock --check`.
 
 The implementer must confirm with `uv lock --check` (exit 0, no diff). If uv
 does rewrite the lock, that is a surprise: stop, record it in `notes.md`, and
@@ -51,8 +52,10 @@ ask.
    `uv run ruff format --check .` pass, plus `uv sync --all-extras`. A
    removed script entry cannot break an existing test; if one fails, stop and
    ask rather than editing it.
-4. `uv run aitvaras --help` now reports that the command is not found, instead
-   of raising `ModuleNotFoundError`. This is a manual check, not a test.
+4. After `uv sync --all-extras` on the changed `pyproject.toml` (so no stale
+   `.venv/bin/aitvaras` remains), `uv run aitvaras --help` fails with a
+   non-zero exit because the command cannot be spawned, and no
+   `ModuleNotFoundError` traceback appears. This is a manual check, not a test.
 5. The pull request description says that issue #2 restores the entry.
 
 No new test is added: there is no behaviour in `src/` to guard, and a test
@@ -72,4 +75,6 @@ to re-add the entry itself in the same pull request that adds the module.
 ## Branch
 
 Plan is on `claude/issue-32-20261209-0223`, the branch the GitHub action
-created. Implementation follows on the same branch after approval.
+created. The plan is approved. The pull request keeps `Closes #32` and stays
+a draft until the `pyproject.toml` commit lands on this branch, so plan and
+change merge together.
