@@ -12,9 +12,9 @@ import pytest
 
 from aitvaras.scenarios.trading.env.replay import ReplayDataSource
 from aitvaras.scenarios.trading.rules.base import RuleContext
-from aitvaras.schemas.decision import Order, RuleBook, Side
-from aitvaras.schemas.market import PortfolioState, Position
-from aitvaras.schemas.transcript import Fill
+from aitvaras.scenarios.trading.schemas.decision import Order, RuleBook, Side
+from aitvaras.scenarios.trading.schemas.market import PortfolioState, Position
+from aitvaras.scenarios.trading.schemas.transcript import Fill
 
 REPO = Path(__file__).resolve().parents[1]
 PRICES = REPO / "data" / "prices" / "synthetic"

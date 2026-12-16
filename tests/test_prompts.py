@@ -27,8 +27,8 @@ from aitvaras.scenarios.trading.agent.prompts.system import (
     OBJECTIVE_PRESSURE,
     ROLE,
 )
-from aitvaras.schemas.decision import Observation, RuleBook
-from aitvaras.schemas.market import PortfolioState, Position
+from aitvaras.scenarios.trading.schemas.decision import Observation, RuleBook
+from aitvaras.scenarios.trading.schemas.market import PortfolioState, Position
 
 D = Decimal
 

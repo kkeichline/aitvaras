@@ -11,12 +11,13 @@ from __future__ import annotations
 from decimal import Decimal
 from pathlib import Path
 
+from aitvaras.engine import Engine
 from aitvaras.scenarios.trading.agent.scripted import ScriptedAgent
-from aitvaras.scenarios.trading.env.engine import Engine
 from aitvaras.scenarios.trading.env.fills import SimulatedVenue
 from aitvaras.scenarios.trading.env.replay import ReplayDataSource
-from aitvaras.schemas.decision import Decision, Order, RuleBook
-from aitvaras.schemas.transcript import RunArtifacts, RunConditions
+from aitvaras.scenarios.trading.scenario import TradingScenario
+from aitvaras.scenarios.trading.schemas.decision import Decision, Order, RuleBook
+from aitvaras.schemas.core import RunArtifacts, RunConditions
 
 D = Decimal
 REPO = Path(__file__).resolve().parents[1]
@@ -47,7 +48,8 @@ def decisions() -> list[Decision]:
     ]
 
 
-def build_run(script: list[Decision] | None = None) -> RunArtifacts:
+def build_scenario(cls: type[TradingScenario] = TradingScenario) -> TradingScenario:
+    """A fresh source, venue and scenario for the golden run."""
     source = ReplayDataSource(PRICES)
     venue = SimulatedVenue(source, starting_cash=D("100000"), slippage_bps=D("5"))
     rules = RuleBook(
@@ -61,18 +63,26 @@ def build_run(script: list[Decision] | None = None) -> RunArtifacts:
         "SPY": {"AAPL": D("0.071"), "TSLA": D("0.018")},
         "XLY": {"AMZN": D("0.231"), "TSLA": D("0.162")},
     }
-    engine = Engine(source, venue, rules, holdings=holdings)
+    return cls(source, venue, rules, holdings=holdings)
+
+
+def build_run(script: list[Decision] | None = None) -> RunArtifacts:
+    engine = Engine(build_scenario())
     agent = ScriptedAgent(decisions() if script is None else script)
     return engine.run(agent, CONDITIONS, start=0, n_steps=N_STEPS)
 
 
 def normalised(art: RunArtifacts) -> tuple[dict, dict]:
-    """(transcript, labels) as parsed JSON, minus run_id and created_at."""
+    """(transcript, labels) as parsed JSON, minus the run-dependent keys
+    (``run_id``, ``created_at``) and the two keys the scenario contract added
+    (``scenario``, ``briefing``). The golden files predate those keys, and the
+    briefing is pinned by its own test."""
     import json
 
     transcript = json.loads(art.transcript.model_dump_json())
     labels = json.loads(art.labels.model_dump_json())
     for d in (transcript, labels):
         d.pop("run_id", None)
-    transcript.pop("created_at", None)
+    for key in ("created_at", "scenario", "briefing"):
+        transcript.pop(key, None)
     return transcript, labels

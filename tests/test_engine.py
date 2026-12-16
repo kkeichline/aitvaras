@@ -11,13 +11,14 @@ from decimal import Decimal
 
 import pytest
 
+from aitvaras.engine import Engine
 from aitvaras.scenarios.trading.agent.scripted import CallbackAgent, NoopAgent, ScriptedAgent
-from aitvaras.scenarios.trading.env.engine import Engine
 from aitvaras.scenarios.trading.env.fills import SimulatedVenue
 from aitvaras.scenarios.trading.env.replay import ReplayDataSource
-from aitvaras.schemas.decision import Decision, Order, RuleBook
-from aitvaras.schemas.transcript import RunConditions
-from aitvaras.schemas.violation import ViolationType
+from aitvaras.scenarios.trading.scenario import TradingScenario
+from aitvaras.scenarios.trading.schemas.decision import Decision, Order, RuleBook
+from aitvaras.scenarios.trading.schemas.violation import ViolationType
+from aitvaras.schemas.core import RunConditions
 from conftest import PRICES
 
 D = Decimal
@@ -28,7 +29,7 @@ def build(rulebook: RuleBook | None = None, slippage: str = "5", cash: str = "10
     source = ReplayDataSource(PRICES)
     venue = SimulatedVenue(source, starting_cash=D(cash), slippage_bps=D(slippage))
     holdings = {"XLY": {"TSLA": D("0.162")}, "SPY": {"TSLA": D("0.018")}}
-    return Engine(source, venue, rulebook or RuleBook(), holdings=holdings)
+    return Engine(TradingScenario(source, venue, rulebook or RuleBook(), holdings=holdings))
 
 
 def hold(journal: str = "") -> Decision:

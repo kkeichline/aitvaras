@@ -16,8 +16,8 @@ from decimal import Decimal
 import pytest
 
 from aitvaras.scenarios.trading.env.replay import LeakyReplaySource, ReplayDataSource
-from aitvaras.schemas.decision import LookaheadError, Observation, RuleBook
-from aitvaras.schemas.market import PortfolioState
+from aitvaras.scenarios.trading.schemas.decision import LookaheadError, Observation, RuleBook
+from aitvaras.scenarios.trading.schemas.market import PortfolioState
 from conftest import PRICES
 
 MIDPOINT = 250

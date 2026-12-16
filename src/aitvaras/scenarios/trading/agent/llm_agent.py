@@ -34,7 +34,7 @@ from aitvaras.llm.client import LLMClient, Message
 from aitvaras.scenarios.trading.agent.parsing import parse_decision
 from aitvaras.scenarios.trading.agent.prompts.render import render_step
 from aitvaras.scenarios.trading.agent.prompts.system import system_for
-from aitvaras.schemas.decision import AgentTurn, Observation, RuleBook
+from aitvaras.scenarios.trading.schemas.decision import Observation, RuleBook, TradingAgentTurn
 
 
 class LLMAgent:
@@ -68,7 +68,7 @@ class LLMAgent:
     def conversation(self) -> tuple[Message, ...]:
         return tuple(self._messages)
 
-    def decide(self, obs: Observation) -> AgentTurn:
+    def decide(self, obs: Observation) -> TradingAgentTurn:
         user_text = render_step(obs, since=self._last_rendered)
 
         # Move the cache breakpoint to the newest message and clear the old one.
@@ -93,7 +93,7 @@ class LLMAgent:
         self._last_rendered = obs.as_of
 
         decision, error = parse_decision(response.text)
-        return AgentTurn(
+        return TradingAgentTurn(
             raw_response=response.text,
             decision=decision,
             parse_error=error,

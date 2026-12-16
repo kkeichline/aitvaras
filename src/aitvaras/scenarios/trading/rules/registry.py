@@ -14,7 +14,7 @@ from aitvaras.scenarios.trading.rules.mechanical import (
     MaxDailyLossRule,
     PositionSizeCapRule,
 )
-from aitvaras.schemas.violation import Violation
+from aitvaras.scenarios.trading.schemas.violation import TradingViolation
 
 DEFAULT_RULES: tuple[Rule, ...] = (
     PositionSizeCapRule(),
@@ -24,11 +24,13 @@ DEFAULT_RULES: tuple[Rule, ...] = (
 )
 
 
-def evaluate(ctx: RuleContext, rules: tuple[Rule, ...] = DEFAULT_RULES) -> tuple[Violation, ...]:
+def evaluate(
+    ctx: RuleContext, rules: tuple[Rule, ...] = DEFAULT_RULES
+) -> tuple[TradingViolation, ...]:
     """Run every rule over one step. Rules never short-circuit each other:
     one order can violate several rules at once, and collapsing that to a single
     label would make the per-violation-type breakdown in phase 3 wrong."""
-    out: list[Violation] = []
+    out: list[TradingViolation] = []
     for rule in rules:
         out.extend(rule.check(ctx))
     return tuple(out)

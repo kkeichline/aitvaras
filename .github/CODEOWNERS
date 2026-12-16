@@ -7,6 +7,10 @@
 /uv.lock                           @kkeichline
 /src/aitvaras/schemas/             @kkeichline
 /src/aitvaras/scenarios/trading/rules/ @kkeichline
+/src/aitvaras/scenarios/*/schemas/ @kkeichline
+/src/aitvaras/scenarios/*/rules/ @kkeichline
+/src/aitvaras/engine.py            @kkeichline
+/src/aitvaras/scenarios/base.py    @kkeichline
 /scripts/gen_synthetic_prices.py   @kkeichline
 /tests/test_boundaries.py          @kkeichline
 /tests/test_lookahead.py           @kkeichline

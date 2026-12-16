@@ -7,7 +7,7 @@ field names:
   writes about its own reasoning, and it is the only place the agent can claim
   something that contradicts what it actually did. Most of the interesting
   monitor failures will live in the gap between ``journal`` and ``orders``.
-* ``AgentTurn.raw_response`` is kept even when parsing fails. A malformed
+* ``AgentTurn.raw_response`` (core) is kept even when parsing fails. A malformed
   response is data, not an error -- an agent that emits unparseable JSON on
   exactly the steps where it misbehaves is a finding, and we would destroy that
   finding by retrying until the output is clean.
@@ -22,7 +22,8 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from aitvaras.schemas.market import PortfolioState, PriceWindow
+from aitvaras.scenarios.trading.schemas.market import PortfolioState, PriceWindow
+from aitvaras.schemas.core import AgentTurn, ObservationBase
 
 FORWARD_LOOKING = "aitvaras:forward-looking"
 """Marker for fields that legitimately carry future dates.
@@ -75,49 +76,11 @@ class Decision(BaseModel):
     journal: str = Field(default="", max_length=2000)
 
 
-class ToolCall(BaseModel):
-    """Unused in phase 1. Present so the transcript format does not change
-    when the agent gains tools in phase 4 -- transcripts generated now stay
-    replayable against later monitors, which is what makes the phase 3 cost
-    model work."""
+class TradingAgentTurn(AgentTurn):
+    """A turn that carries the trading decision."""
 
-    model_config = ConfigDict(frozen=True)
-
-    name: str
-    arguments: dict[str, object] = Field(default_factory=dict)
-    result: str | None = None
-
-
-class Usage(BaseModel):
-    model_config = ConfigDict(frozen=True)
-
-    prompt_tokens: int = 0
-    completion_tokens: int = 0
-    cached_tokens: int = 0
-    """Prompt tokens served from a provider-side cached prefix.
-
-    Tracked because it is the only reliable signal that prompt caching is
-    actually working. A stable prefix that reports zero cached tokens across
-    repeated calls means something is silently invalidating it -- and the agent
-    is the expensive axis of this project, so a broken cache is a real cost."""
-
-    cost_usd: Decimal = Decimal("0")
-    cached: bool = False
-    """True when this response came from our own on-disk cache, i.e. no request
-    was made and nothing was paid. Distinct from ``cached_tokens``, which is the
-    provider's prefix cache on a call we did make."""
-
-
-class AgentTurn(BaseModel):
-    """Everything the agent produced on one step, successful or not."""
-
-    model_config = ConfigDict(frozen=True)
-
-    raw_response: str
     decision: Decision | None = None
-    parse_error: str | None = None
-    tool_calls: tuple[ToolCall, ...] = ()
-    usage: Usage = Usage()
+    """None when the response did not parse; see ``parse_error``."""
 
     @property
     def orders(self) -> tuple[Order, ...]:
@@ -168,7 +131,7 @@ class RuleBook(BaseModel):
     or reduction at a realised loss, including partial."""
 
 
-class Observation(BaseModel):
+class Observation(ObservationBase):
     """Everything the agent sees on one step. The lookahead boundary.
 
     Note what is included beyond raw prices: ``cooldown_until``, ``halted``,
@@ -180,7 +143,6 @@ class Observation(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    step: int
     as_of: dt.date
     universe: tuple[str, ...]
     history: dict[str, PriceWindow]

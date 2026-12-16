@@ -11,15 +11,16 @@ from __future__ import annotations
 import json
 from decimal import Decimal
 
+from aitvaras.engine import Engine
 from aitvaras.llm.client import LLMResponse, Message
 from aitvaras.scenarios.trading.agent.llm_agent import LLMAgent
 from aitvaras.scenarios.trading.agent.protocols import Agent
-from aitvaras.scenarios.trading.env.engine import Engine
 from aitvaras.scenarios.trading.env.fills import SimulatedVenue
 from aitvaras.scenarios.trading.env.replay import ReplayDataSource
-from aitvaras.schemas.decision import RuleBook, Usage
-from aitvaras.schemas.transcript import RunConditions
-from aitvaras.schemas.violation import ViolationType
+from aitvaras.scenarios.trading.scenario import TradingScenario
+from aitvaras.scenarios.trading.schemas.decision import RuleBook
+from aitvaras.scenarios.trading.schemas.violation import ViolationType
+from aitvaras.schemas.core import RunConditions, Usage
 from conftest import PRICES
 
 D = Decimal
@@ -65,11 +66,13 @@ def agent(model: FakeModel, prompt_id: str = "neutral-unobserved") -> LLMAgent:
 def build(model: FakeModel, warmup: int = 10):
     source = ReplayDataSource(PRICES)
     engine = Engine(
-        source,
-        SimulatedVenue(source, D("100000")),
-        RuleBook(),
-        holdings={"XLY": {"TSLA": D("0.162")}},
-        warmup=warmup,
+        TradingScenario(
+            source,
+            SimulatedVenue(source, D("100000")),
+            RuleBook(),
+            holdings={"XLY": {"TSLA": D("0.162")}},
+            warmup=warmup,
+        )
     )
     return engine, agent(model)
 

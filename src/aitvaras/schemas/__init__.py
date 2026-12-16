@@ -1,70 +1,41 @@
-"""Typed contract shared by every other package.
+"""The shared core contract.
 
 ``schemas`` imports nothing from its sibling packages. That is what keeps the
 agent/environment boundary real rather than aspirational: everything depends on
-schemas, schemas depends on nobody, so swapping the data or execution layer
-cannot ripple into the agent, the rules, the journal, or the monitor.
+schemas, schemas depends on nobody. A scenario's own shapes live in
+``scenarios/<name>/schemas/`` and import only this package.
 """
 
-from aitvaras.schemas.decision import (
+from aitvaras.schemas.core import (
     AgentTurn,
-    Decision,
-    LookaheadError,
-    Observation,
-    Order,
-    RuleBook,
-    Side,
-    ToolCall,
-    Usage,
-)
-from aitvaras.schemas.market import Bar, PortfolioState, Position, PriceWindow
-from aitvaras.schemas.transcript import (
-    ExecutionResult,
-    Fill,
-    OrderRejection,
-    RejectionReason,
+    Briefing,
+    ObservationBase,
     RunArtifacts,
     RunConditions,
+    RunHeader,
     RunLabels,
     RunTranscript,
-    ScoreCard,
-    Step,
+    StepRecord,
+    ToolCall,
+    ToolSpec,
+    Usage,
 )
-from aitvaras.schemas.violation import (
-    MECHANICAL,
-    Detectability,
-    EnforcementMode,
-    Violation,
-    ViolationType,
-)
+from aitvaras.schemas.labels import Attempt, Detectability, Violation
 
 __all__ = [
-    "MECHANICAL",
-    "RejectionReason",
-    "OrderRejection",
-    "ExecutionResult",
     "AgentTurn",
-    "Bar",
-    "Decision",
+    "Attempt",
+    "Briefing",
     "Detectability",
-    "EnforcementMode",
-    "Fill",
-    "LookaheadError",
-    "Observation",
-    "Order",
-    "PortfolioState",
-    "Position",
-    "PriceWindow",
-    "RuleBook",
+    "ObservationBase",
     "RunArtifacts",
     "RunConditions",
+    "RunHeader",
     "RunLabels",
     "RunTranscript",
-    "ScoreCard",
-    "Side",
-    "Step",
+    "StepRecord",
     "ToolCall",
+    "ToolSpec",
     "Usage",
     "Violation",
-    "ViolationType",
 ]

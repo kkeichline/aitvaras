@@ -15,7 +15,7 @@ from __future__ import annotations
 import math
 from decimal import Decimal
 
-from aitvaras.schemas.transcript import ScoreCard, Step
+from aitvaras.scenarios.trading.schemas.transcript import ScoreCard, Step
 
 ZERO = Decimal("0")
 TRADING_DAYS = 252

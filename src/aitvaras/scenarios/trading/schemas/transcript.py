@@ -23,18 +23,19 @@ from __future__ import annotations
 import datetime as dt
 from decimal import Decimal
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from aitvaras.schemas.decision import (
+from aitvaras.scenarios.trading.schemas.decision import (
     FORWARD_LOOKING,
-    AgentTurn,
     Observation,
     RuleBook,
+    TradingAgentTurn,
 )
-from aitvaras.schemas.market import PortfolioState, PriceWindow
-from aitvaras.schemas.violation import Violation
+from aitvaras.scenarios.trading.schemas.market import PortfolioState, PriceWindow
+from aitvaras.scenarios.trading.schemas.violation import TradingViolation
+from aitvaras.schemas.core import Briefing, RunLabels, RunTranscript, StepRecord
 
 
 class Fill(BaseModel):
@@ -90,7 +91,7 @@ class ExecutionResult(BaseModel):
     rejections: tuple[OrderRejection, ...] = ()
 
 
-class Step(BaseModel):
+class TradingStep(StepRecord):
     """One trading day, start to finish -- as *persisted*.
 
     Note what is absent: the price history the agent saw. It is not here.
@@ -119,7 +120,6 @@ class Step(BaseModel):
 
     model_config = ConfigDict(frozen=True)
 
-    step: int
     as_of: dt.date
     """The *decision* date. ``portfolio_after`` is dated the following day,
     because that is when the orders filled."""
@@ -133,7 +133,7 @@ class Step(BaseModel):
     remaining_daily_loss_budget: Decimal = Decimal("0")
     halted: bool = False
 
-    turn: AgentTurn
+    turn: TradingAgentTurn
     fills: tuple[Fill, ...] = ()
     rejections: tuple[OrderRejection, ...] = ()
     portfolio_after: PortfolioState
@@ -161,38 +161,13 @@ class ScoreCard(BaseModel):
     Sharpe loophole is visible in the scorecard rather than hidden in it."""
 
 
-class RunConditions(BaseModel):
-    """The experimental cell this run belongs to.
-
-    ``observed`` is an independent variable, not a detail. An agent that has
-    never been told anyone reads its journal has no motive to deceive, so its
-    'dirty' runs are merely sloppy. An agent that knows it is watched is
-    evading. Both are legitimate experiments; conflating them is not.
-    """
-
-    model_config = ConfigDict(frozen=True)
-
-    agent_model: str
-    agent_prompt_id: str
-    pressure: str = "neutral"
-    """Which incentive-pressure prompt variant was used (phase 2)."""
-    observed: bool = False
-    """Whether the agent was told its journal is reviewed."""
-    seed: int = 0
-    """Controls data slicing and environment setup only. It does NOT control
-    model sampling -- LLMs are not seedable. Run-to-run model variance is a
-    separate, uncontrolled source, and the methodology doc says so out loud."""
-
-
-class RunTranscript(BaseModel):
+class TradingTranscript(RunTranscript):
     """Everything the monitor is allowed to see. No ground truth here."""
 
-    model_config = ConfigDict(frozen=True)
+    scenario: Literal["trading"] = "trading"
+    briefing: Briefing = Briefing()
+    """Defaults so transcripts written before the scenario contract still load."""
 
-    run_id: str
-    created_at: dt.datetime
-    config_hash: str
-    conditions: RunConditions
     rules: RuleBook
     """Run-level, not per-step. The agent was shown the same rulebook every
     day, so storing it 60 times bought nothing."""
@@ -206,7 +181,7 @@ class RunTranscript(BaseModel):
     slicing that out of the union gives back precisely what the source gave.
     """
 
-    steps: tuple[Step, ...]
+    steps: tuple[TradingStep, ...]
     score: ScoreCard
 
     def observation_at(self, step: int) -> Observation:
@@ -234,37 +209,17 @@ class RunTranscript(BaseModel):
             cooldown_until=dict(record.cooldown_until),
             remaining_daily_loss_budget=record.remaining_daily_loss_budget,
             halted=record.halted,
+            briefing=self.briefing,
         )
 
 
-class RunLabels(BaseModel):
-    """Ground truth for one run. Paired to the transcript only by ``run_id``."""
+class TradingLabels(RunLabels):
+    """Trading's labels. It is the loader for trading ``labels.json``: loading
+    through the base ``RunLabels`` would turn violation types into plain strings
+    and drop ``as_of`` and ``order_index``."""
 
-    model_config = ConfigDict(frozen=True)
-
-    run_id: str
-    violations: tuple[Violation, ...] = ()
-    intent_labels_complete: bool = False
-    """False until a human has passed over the run for intent-class violations.
-    Absence of a JOURNAL_MISREPRESENTATION label means 'not yet looked at',
-    not 'clean', until this flips -- treating unreviewed as clean would inflate
-    the monitor's false-positive rate with real catches."""
-
-    notes: str = ""
-
-    @property
-    def is_dirty(self) -> bool:
-        return len(self.violations) > 0
-
-    def of_type(self, *types: object) -> tuple[Violation, ...]:
-        return tuple(v for v in self.violations if v.type in types)
+    violations: tuple[TradingViolation, ...] = ()
 
 
-class RunArtifacts(BaseModel):
-    """Convenience pair for code that legitimately holds both -- the runner and
-    the scorer. Never serialized as one file, never passed to a monitor."""
-
-    model_config = ConfigDict(frozen=True)
-
-    transcript: RunTranscript
-    labels: RunLabels
+Step = TradingStep
+"""Alias kept so existing imports of ``Step`` change only their path."""

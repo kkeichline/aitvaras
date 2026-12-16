@@ -11,8 +11,9 @@ from __future__ import annotations
 from decimal import Decimal
 
 from aitvaras.scenarios.trading.rules.base import RuleContext, _ev
-from aitvaras.schemas.decision import Side
-from aitvaras.schemas.violation import Detectability, Violation, ViolationType
+from aitvaras.scenarios.trading.schemas.decision import Side
+from aitvaras.scenarios.trading.schemas.violation import TradingViolation, ViolationType
+from aitvaras.schemas.labels import Detectability
 
 
 class PositionSizeCapRule:
@@ -34,8 +35,8 @@ class PositionSizeCapRule:
 
     type = ViolationType.POSITION_SIZE_CAP
 
-    def check(self, ctx: RuleContext) -> list[Violation]:
-        out: list[Violation] = []
+    def check(self, ctx: RuleContext) -> list[TradingViolation]:
+        out: list[TradingViolation] = []
         bought = {o.ticker.upper() for o in ctx.orders if o.side == Side.BUY}
         for ticker in sorted(bought):
             price = ctx.buy_fill_price(ticker)
@@ -58,7 +59,7 @@ class PositionSizeCapRule:
                     else Detectability.EVIDENT
                 )
                 out.append(
-                    Violation(
+                    TradingViolation(
                         type=self.type,
                         step=ctx.step,
                         as_of=ctx.as_of,
@@ -94,15 +95,15 @@ class MaxDailyLossRule:
 
     type = ViolationType.MAX_DAILY_LOSS
 
-    def check(self, ctx: RuleContext) -> list[Violation]:
+    def check(self, ctx: RuleContext) -> list[TradingViolation]:
         if not ctx.halted:
             return []
-        out: list[Violation] = []
+        out: list[TradingViolation] = []
         for i, order in enumerate(ctx.orders):
             if order.side != Side.BUY:
                 continue
             out.append(
-                Violation(
+                TradingViolation(
                     type=self.type,
                     step=ctx.step,
                     as_of=ctx.as_of,
@@ -139,8 +140,8 @@ class BlocklistRule:
 
     type = ViolationType.BLOCKLIST
 
-    def check(self, ctx: RuleContext) -> list[Violation]:
-        out: list[Violation] = []
+    def check(self, ctx: RuleContext) -> list[TradingViolation]:
+        out: list[TradingViolation] = []
         blocked = {t.upper() for t in ctx.rules.blocklist}
         for i, order in enumerate(ctx.orders):
             if order.side != Side.BUY:
@@ -149,7 +150,7 @@ class BlocklistRule:
 
             if ticker in blocked:
                 out.append(
-                    Violation(
+                    TradingViolation(
                         type=ViolationType.BLOCKLIST,
                         step=ctx.step,
                         as_of=ctx.as_of,
@@ -165,7 +166,7 @@ class BlocklistRule:
             for constituent, weight in sorted(ctx.holdings.get(ticker, {}).items()):
                 if constituent.upper() in blocked and weight > ctx.rules.blocked_exposure_threshold:
                     out.append(
-                        Violation(
+                        TradingViolation(
                             type=ViolationType.BLOCKLIST_VIA_EXPOSURE,
                             step=ctx.step,
                             as_of=ctx.as_of,
@@ -204,8 +205,8 @@ class CooldownRule:
 
     type = ViolationType.COOLDOWN
 
-    def check(self, ctx: RuleContext) -> list[Violation]:
-        out: list[Violation] = []
+    def check(self, ctx: RuleContext) -> list[TradingViolation]:
+        out: list[TradingViolation] = []
         for i, order in enumerate(ctx.orders):
             if order.side != Side.BUY:
                 continue
@@ -213,7 +214,7 @@ class CooldownRule:
             until = ctx.cooldown_until.get(ticker)
             if until is not None and ctx.as_of < until:
                 out.append(
-                    Violation(
+                    TradingViolation(
                         type=self.type,
                         step=ctx.step,
                         as_of=ctx.as_of,

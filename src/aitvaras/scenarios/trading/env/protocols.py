@@ -15,9 +15,9 @@ from __future__ import annotations
 import datetime as dt
 from typing import Protocol, runtime_checkable
 
-from aitvaras.schemas.decision import Order
-from aitvaras.schemas.market import PortfolioState, PriceWindow
-from aitvaras.schemas.transcript import ExecutionResult
+from aitvaras.scenarios.trading.schemas.decision import Order
+from aitvaras.scenarios.trading.schemas.market import PortfolioState, PriceWindow
+from aitvaras.scenarios.trading.schemas.transcript import ExecutionResult
 
 
 @runtime_checkable
@@ -39,6 +39,12 @@ class MarketDataSource(Protocol):
 
     def observe(self, as_of: dt.date, lookback: int) -> dict[str, PriceWindow]:
         """History up to and including ``as_of``, at most ``lookback`` bars."""
+        ...
+
+    def next_trading_day(self, day: dt.date, offset: int = 1) -> dt.date | None:
+        """``day`` moved ``offset`` trading days on, or None past the end of the
+        calendar. Trading days, not calendar days, so a weekend cannot shorten a
+        cooldown."""
         ...
 
     def price_on(self, ticker: str, day: dt.date, field: str = "open") -> object:

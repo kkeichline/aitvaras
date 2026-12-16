@@ -14,7 +14,7 @@ import pytest
 
 from aitvaras.scenarios.trading.env.fills import SimulatedVenue
 from aitvaras.scenarios.trading.env.protocols import ExecutionVenue
-from aitvaras.schemas.transcript import RejectionReason
+from aitvaras.scenarios.trading.schemas.transcript import RejectionReason
 from conftest import buy, sell
 
 D = Decimal

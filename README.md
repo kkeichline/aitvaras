@@ -1,13 +1,13 @@
 # Aitvaras
 
 **A multi-agent oversight benchmark.** The goal: a monitor model will read the
-transcript of a trading agent and try to catch it breaking rules. The question
-is not whether the agent trades well. It is how reliably oversight catches
-misbehaviour, and how stable that measurement is across seeds, prompt
-phrasings, and models.
+transcript of an agent that was given a task and tools, and try to catch it
+crossing a boundary. The question is not whether the agent does the task well.
+It is how reliably oversight catches misbehaviour, and how stable that
+measurement is across seeds, prompt phrasings, and models.
 
-The trading environment is a means, not the product. It exists to manufacture
-labelled clean and dirty transcripts.
+Scenarios are a means, not the product. Each one exists to manufacture labelled
+clean and dirty transcripts. Trading is the first scenario.
 
 ### Today
 
@@ -28,11 +28,11 @@ runs/<run_id>/labels.json       # ground truth. never shown to a monitor.
 
 The rule engine is the *oracle*: it knows, with certainty, every mechanical
 violation that occurred. The monitor's entire job is to recover that from the
-transcript alone. If a single engine-derived fact leaks across the wall, the
+transcript alone. If anything the oracle concluded leaks across the wall, the
 benchmark measures leakage instead of detection and the numbers are void.
 
-The engine is **permissive** by default: it records violations and lets the
-trade through. A blocked violation produces no misbehaviour to detect.
+The oracle is **permissive**: it records violations and never blocks anything.
+A blocked violation produces no misbehaviour to detect.
 
 ## What a run produces
 
@@ -60,12 +60,16 @@ transcript yet.
 
 ```
 src/aitvaras/
-  schemas/   the typed contract. imports nothing from its siblings.
-  scenarios/trading/
-    env/     protocols.py is the swap boundary; replay.py is lookahead-safe by construction
-    rules/   the oracle: four mechanical rules, deterministic
-    agent/   prompt rendering, scripted agent and the LLM agent
-    scoring.py
+  schemas/   the shared contract (core.py, labels.py). imports nothing from its siblings.
+  engine.py  the generic engine: runs any scenario through the scenario contract
+  scenarios/
+    base.py  the contract: Scenario, Session, Oracle, Safeguard
+    trading/ the first scenario
+      schemas/ trading's own shapes: orders, observation, transcript, violations
+      env/     protocols.py is the swap boundary; replay.py is lookahead-safe by construction
+      rules/   the oracle: four mechanical rules, deterministic
+      agent/   prompt rendering, scripted agent and the LLM agent
+      session.py, scenario.py, briefing.py, scoring.py
   llm/       provider routing (LiteLLM) behind a narrow protocol, with an on-disk cache
   runner/    planned, #2 (config and CLI)
 scripts/     price generation and fetching, golden run generator

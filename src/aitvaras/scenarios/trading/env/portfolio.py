@@ -26,7 +26,7 @@ from __future__ import annotations
 import datetime as dt
 from decimal import Decimal
 
-from aitvaras.schemas.market import PortfolioState, Position
+from aitvaras.scenarios.trading.schemas.market import PortfolioState, Position
 
 ZERO = Decimal("0")
 
