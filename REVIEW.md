@@ -36,6 +36,13 @@ condition does not hold, that is Important.
 - Mark each finding **Important**, **Nit** or **Pre-existing**. At most five
   nits per review.
 - List what you checked and found correct. That is evidence too.
+- Read CI last, just before the verdict, with `mcp__github_ci__get_ci_status`.
+  Get the head commit from `gh pr view --json headRefOid`. Name that commit
+  and the result of the `ci` workflow run on it: passed, failed, or still
+  running. That run holds both required checks (`test` and
+  `fixture-is-reproducible`); the tool does not show them separately. A
+  failed run is **Important**. If the result cannot be read, say so. Never
+  report CI as passed without having read it.
 - End with one verdict: approve, approve with changes, or send back.
 
 ## Rounds
