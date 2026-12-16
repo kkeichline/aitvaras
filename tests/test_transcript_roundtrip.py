@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 from aitvaras.scenarios.trading.schemas.transcript import TradingStep, TradingTranscript
 from aitvaras.schemas.core import RunTranscript
@@ -36,10 +37,18 @@ def test_twin_the_base_class_drops_trading_fields():
     assert "portfolio_after" not in base["steps"][0]
 
 
-def test_a_pre_16_transcript_without_scenario_or_briefing_still_loads():
-    data = json.loads(build_run().transcript.model_dump_json())
-    data.pop("scenario")
-    data.pop("briefing")
+GOLDEN = Path(__file__).parent / "golden" / "trading_run.json"
+
+
+def test_the_real_pre_16_golden_transcript_still_loads():
+    """The golden file predates ``scenario`` and ``briefing``, and the golden
+    helper strips ``run_id`` and ``created_at``. Add those two and nothing else."""
+    data = json.loads(GOLDEN.read_text())
+    assert "scenario" not in data and "briefing" not in data
+    data["run_id"] = "golden"
+    data["created_at"] = "2026-01-01T00:00:00Z"
     loaded = TradingTranscript.model_validate(data)
     assert loaded.scenario == "trading"
     assert loaded.briefing.task == ""
+    assert all(isinstance(s, TradingStep) for s in loaded.steps)
+    assert loaded.config_hash == data["config_hash"]

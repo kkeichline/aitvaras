@@ -107,16 +107,32 @@ def _source_offenders(root: Path, symbols: dict[str, tuple[str, ...]]) -> list[s
 CONCRETE_SOURCES = {"trading": ("ReplayDataSource", "LeakyReplaySource")}
 
 
+def _scenarios_without_source_entry(scenarios_root: Path) -> list[str]:
+    """Scenarios (a directory holding ``scenario.py``) with no entry in
+    ``CONCRETE_SOURCES``. One without an entry escapes the invariant 3 guard,
+    whether or not it has an ``env/`` directory."""
+    found = {p.name for p in scenarios_root.iterdir() if (p / "scenario.py").is_file()}
+    return sorted(found - set(CONCRETE_SOURCES))
+
+
 def test_every_scenario_has_a_concrete_source_entry():
-    """A scenario added without an entry would escape the invariant 3 guard."""
-    found = {p.name for p in (SRC / "scenarios").iterdir() if (p / "env").is_dir()}
-    assert found <= set(CONCRETE_SOURCES)
+    assert _scenarios_without_source_entry(SRC / "scenarios") == []
 
 
 def test_twin_meta_check_sees_a_scenario_with_no_entry(tmp_path):
-    (tmp_path / "newone" / "env").mkdir(parents=True)
-    found = {p.name for p in tmp_path.iterdir() if (p / "env").is_dir()}
-    assert not found <= set(CONCRETE_SOURCES)
+    (tmp_path / "trading").mkdir()
+    (tmp_path / "trading" / "scenario.py").write_text("")
+    (tmp_path / "newone").mkdir()  # no env/ at all: still reported
+    (tmp_path / "newone" / "scenario.py").write_text("")
+    assert _scenarios_without_source_entry(tmp_path) == ["newone"]
+
+
+def test_twin_source_check_reports_a_reference_in_another_scenarios_env(tmp_path):
+    (tmp_path / "scenarios" / "demo" / "env").mkdir(parents=True)
+    (tmp_path / "scenarios" / "other" / "env").mkdir(parents=True)
+    (tmp_path / "scenarios" / "other" / "env" / "a.py").write_text("x = DemoSource\n")
+    found = _source_offenders(tmp_path, {"demo": ("DemoSource",)})
+    assert found == ["scenarios/other/env/a.py references DemoSource"]
 
 
 def test_twin_source_check_reports_a_reference_outside_env(tmp_path):

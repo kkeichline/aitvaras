@@ -130,3 +130,14 @@ without a decision and list here for a check.
     briefing text is pinned by `test_trading_briefing_is_pinned`.
 
 29. **`uv.lock` unchanged (item 23 confirmed).** After the `pyproject.toml` description edit, `uv sync --all-extras` left `uv.lock` unmodified.
+
+30. **Review of the build, applied.** (a) Wall guard 1 now also covers subclasses of
+    `StepRecord` and `AgentTurn` (see the plan, "The wall"), with twins. (b) The
+    invariant 3 meta-check keys on `scenario.py`, uses one shared helper, and has
+    the cross-scenario twin the plan lists. (c) The pre-#16 test loads the real
+    `tests/golden/trading_run.json`, adding only `run_id` and `created_at`. Golden
+    files untouched. Test-only changes; no protected path beyond those the plan lists.
+31. **README after merging `main` (#33).** `README.md` conflicted. I kept `main`'s
+    version and re-applied only the opening (scenarios, trading first) and Layout
+    (`engine.py`, `scenarios/base.py`, `scenarios/trading/schemas/`). Every path in
+    Layout and the Status evidence column was checked to exist.

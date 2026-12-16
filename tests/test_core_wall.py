@@ -29,7 +29,7 @@ from aitvaras.scenarios.trading.agent.scripted import ScriptedAgent
 from aitvaras.scenarios.trading.rules.base import RuleContext
 from aitvaras.scenarios.trading.scenario import TradingScenario
 from aitvaras.scenarios.trading.session import TradingSession
-from aitvaras.schemas.core import RunTranscript, ToolCall, Usage
+from aitvaras.schemas.core import AgentTurn, RunTranscript, StepRecord, ToolCall, Usage
 from aitvaras.schemas.labels import Attempt, Detectability, Violation
 from golden_run import CONDITIONS, build_scenario, decisions
 
@@ -76,10 +76,21 @@ def reachable_types(model: type[BaseModel]) -> set[type]:
     return seen
 
 
-def leaks(model: type[BaseModel]) -> list[str]:
+# ``SerializeAsAny`` makes a dump include the fields of a subclass held behind a
+# base-typed reference, so a leak can hide in a subclass the annotations never name.
+SERIALISED_BASES = (StepRecord, AgentTurn)
+
+
+def leaks(model: type[BaseModel], module_prefix: str = "aitvaras.") -> list[str]:
+    reached = reachable_types(model)
+    for base in SERIALISED_BASES:
+        if base in reached:
+            for sub in _all_subclasses(base):
+                if sub.__module__.startswith(module_prefix):
+                    reached |= reachable_types(sub)
     return sorted(
         f"{model.__name__} reaches {t.__name__}"
-        for t in reachable_types(model)
+        for t in reached
         if any(issubclass(t, f) for f in FORBIDDEN)
     )
 
@@ -97,6 +108,38 @@ def test_discovery_finds_the_trading_transcript():
 @pytest.mark.parametrize("cls", TRANSCRIPT_CLASSES, ids=lambda c: c.__name__)
 def test_no_transcript_type_reaches_labels_or_events(cls):
     assert leaks(cls) == []
+
+
+STEP_AND_TURN_CLASSES = [
+    c
+    for base in SERIALISED_BASES
+    for c in _all_subclasses(base)
+    if c.__module__.startswith("aitvaras.")
+]
+
+
+@pytest.mark.parametrize("cls", STEP_AND_TURN_CLASSES, ids=lambda c: c.__name__)
+def test_no_step_or_turn_type_reaches_labels_or_events(cls):
+    assert leaks(cls) == []
+
+
+def test_twin_the_walker_reports_a_leaky_step_under_a_base_typed_transcript():
+    class LeakyStep(StepRecord):
+        verdict: Attempt | None = None
+
+    class KeepsBaseSteps(RunTranscript):
+        pass  # ``steps`` stays ``tuple[StepRecord, ...]``
+
+    assert leaks(KeepsBaseSteps) == []  # annotations alone see nothing
+    found = leaks(KeepsBaseSteps, module_prefix=__name__)
+    assert "KeepsBaseSteps reaches Attempt" in found
+
+
+def test_twin_the_walker_reports_a_leaky_turn_under_a_base_typed_step():
+    class LeakyTurn(AgentTurn):
+        verdict: Violation | None = None
+
+    assert "StepRecord reaches Violation" in leaks(StepRecord, module_prefix=__name__)
 
 
 def test_twin_the_walker_reports_a_leaky_transcript():

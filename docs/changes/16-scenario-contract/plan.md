@@ -457,6 +457,13 @@ New `tests/test_core_wall.py`, each guard with a negative twin:
    every subclass found via `__subclasses__()`. Assert none of `Violation`,
    `Attempt`, `Detectability`, `Event` is reachable. *Twin:* a leaky transcript
    class defined in the test, with an `Attempt` field, is reported.
+   `SerializeAsAny` dumps a subclass's fields through a base-typed `steps` or
+   `turn`, and annotations alone cannot see them. So the walker also visits every
+   discovered subclass of `StepRecord` and `AgentTurn` whenever one is reachable,
+   and the test is parametrised over those subclasses too. *Twin:* a `StepRecord`
+   subclass with an `Attempt` field under a transcript that keeps base-typed
+   `steps` is reported (and is not reported by annotations alone); likewise an
+   `AgentTurn` subclass with a `Violation` field.
 2. **Sentinel run, stub scenario.** A test-only stub whose oracle puts a sentinel
    in `evidence` and `note`, whose safeguard layer and reason are a second
    sentinel and whose `agent_message` is a clean string. Neither sentinel may be
@@ -513,8 +520,9 @@ names. Reworded invariant 3 binds every scenario, so the guard changes to:
   A file is an offender if it references a symbol from the table **and** is not
   under that same scenario's `env/`. (So scenario B's `env/` may not name
   trading's source either.)
-- a meta-check: every directory under `scenarios/` that has a `scenario.py` has a
-  table entry, so adding a scenario without registering its symbols fails the
+- a meta-check, one helper shared by the check and its twin
+  (`_scenarios_without_source_entry`): every directory under `scenarios/` that has
+  a `scenario.py` has a table entry, with or without an `env/`, so adding a scenario without registering its symbols fails the
   build (the same pattern as wall guard 5).
 
 *Twins:* a temp file outside any `env/` that names `ReplayDataSource` is
@@ -537,8 +545,11 @@ No value changes. `labels.json` is unchanged.
 
 Old transcripts and the golden file have no `scenario` or `briefing` key and
 still load with `TradingTranscript` (`scenario` defaults to `"trading"`;
-`briefing` defaults to an empty `Briefing`). Test: load the #10 golden transcript
-with `TradingTranscript`, assert `scenario == "trading"`.
+`briefing` defaults to an empty `Briefing`). Test: load the real
+`tests/golden/trading_run.json` with `TradingTranscript`, assert
+`scenario == "trading"`. That file has no `run_id` or `created_at` (the golden
+helper strips them), so the test adds those two keys and nothing else. The golden
+files are not changed.
 
 `tests/test_golden_trading.py` (a #10 test, not protected) compares parsed dicts;
 it changes by removing `scenario` and `briefing` from the new dump before
