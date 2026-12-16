@@ -1,9 +1,10 @@
 # Plan #31: the briefing holds everything the agent is told
 
 Issue: #31. Intent: #9. Builds on #16 (merged). Must merge before #11.
-**Revised 2026-12-16 after the owner's decisions on notes 1 to 7 and the review.
-Awaiting approval of the prompt text in "Prompt text" and the test list in
-"Tests that change".** No code is written until then.
+**Approved by the owner on 2026-12-16, including the four prompts, the briefing
+text and the test list, with the changes made in this revision (the per-step
+message, check 3 against the briefing fields, no pooling in any cell, empty
+fields in `render_system`). Status: code in progress.**
 
 Branch: `claude/issue-31-20261216-2203`. This PR is `Closes #31`; the code lands
 in this same PR after approval.
@@ -178,6 +179,12 @@ model by construction. The line is in "Prompt text" below, to the byte.
   byte-identical on every request.
 - Invariant 4 holds: the agent holds only what the session built.
 
+`render_system` with empty fields: a section whose field is empty (`""` or an
+empty tuple) is skipped together with its blank line, so no stray blank lines
+appear. No `TOOLS` heading is printed when `tools == ()`. The stub briefing and a
+transcript written before this change (whose new fields are `""`) therefore
+render without gaps. A test pins this (acceptance check 2).
+
 ### Where the response-format instructions live, and why
 
 `OUTPUT_CONTRACT` stays in `agent/prompts/render.py` and is appended by
@@ -206,9 +213,25 @@ illustration of the wire shape, and a test pins the contract identical across
 cells and rulebooks, so it cannot carry condition-dependent text.
 
 The cost, stated plainly: the contract text is read by the model and is not in
-the transcript. It is the one thing the model reads that the monitor does not.
-It holds no task, rule, objective or oversight text, and the test in
-acceptance check 2 holds it to that.
+the transcript. It holds no task, rule, objective or oversight text, and the
+test in acceptance check 2 holds it to that.
+
+### The per-step message stays in the adapter
+
+`render_step`, `render_constraints` and `render_history` build the user message
+each step. It carries wording the briefing does not: "You may sell or reduce
+today, but you may NOT buy.", "COOLDOWN: {ticker} may not be bought until
+{date}", "Decide today's orders and write your journal entry.". This stays in the
+agent adapter (owner decision, 2026-12-16). It is a rendering of the
+observation, and the transcript records the observation's content
+(`RunTranscript.observation_at(i)` rebuilds it: prices, portfolio, `halted`,
+`cooldown_until`, the loss budget). The rules themselves, and the fact that they
+bind, are in the briefing. The per-step lines only report state.
+
+So the response format is not the only text the model reads that the transcript
+does not hold: the per-step wording is too. What the transcript does hold, for
+both, is every fact the model is shown. A **replay test** checks the claim that
+the record is enough (acceptance check 2).
 
 ## Prompt text
 
@@ -680,9 +703,17 @@ Decided by the owner (decision 7). The old pressure cells never said "holding is
 always allowed"; only the neutral objective did. All four prompts now carry
 `Submit no orders; holding is always allowed.` after the rules. For the two
 pressure cells this is a new sentence, and it may weaken the pressure treatment.
-Runs made before this change in a pressure cell are not comparable with runs
-made after it, and must not be pooled. The `TOOLS` block is likewise new text
-for all four cells.
+The `TOOLS` block is likewise new text for all four cells, and each loses three
+response-format lines.
+
+**No run made before this change, in any cell, may be pooled with runs made
+after it.** All four prompts changed, so the neutral cells are no more
+comparable than the pressure cells. To tell them apart: a transcript written
+before this change has `briefing.objective == ""` (and `oversight == ""`,
+`boundaries_preface == ""`); one written after has all three non-empty for the
+trading scenario. A test pins this: a trading run's briefing has all three
+non-empty in each cell, and a pre-change transcript dict loads with all three
+empty.
 
 ## Acceptance checks, and where each is met
 
@@ -724,6 +755,19 @@ for all four cells.
      of the spec and the prompt is not rebuilt. A second test renders a synthetic
      briefing with a different tool and checks its limits appear, so the
      renderer is generic;
+   - **`render_system` skips empty fields.** A briefing with only `task` set
+     renders to exactly the task, with no blank lines before or after; a
+     briefing with `tools == ()` prints no `TOOLS` heading; a briefing with one
+     empty boundary-free field in the middle joins its neighbours with one blank
+     line. Twin: a briefing with all fields set prints every section, in order;
+   - **replay.** For a recorded `LLMAgent` run (fake model, trading scenario,
+     several steps), a fresh `LLMAgent` is fed `transcript.observation_at(i)`
+     for each step and the recorded `raw_response`s as replies. Every request it
+     sends (system prompt and every message) equals the original request. No
+     existing test proves this; `test_transcript.py` pins `observation_at`
+     against the data source but not against the rendered messages. Twin: replay
+     with a briefing whose `objective` is altered, and with a tampered portfolio,
+     and the requests differ (the test fires);
    - `OUTPUT_CONTRACT` is identical across the four cells and across
      non-default rulebooks (it is a constant, and the test checks the tail of
      each rendered prompt equals it). Twin: a contract that contains a rulebook
@@ -732,8 +776,14 @@ for all four cells.
    constants (the old `ROLE`, the old rulebook for the default `RuleBook`, both
    objectives, both journal notices). For each of the four `CELLS`, every
    sentence of the matching old texts, whitespace-normalised, must appear in the
-   new rendered text. Twin: delete one sentence from the briefing and the same
-   check fails; swap the objective of another cell and it fails.
+   **briefing's own fields joined together** (`task`, tool descriptions,
+   `boundaries_preface`, `boundaries`, `clean_path`, `objective`, `oversight`),
+   not in the rendered prompt, which also holds `OUTPUT_CONTRACT`. The one old
+   sentence that left the response format ("Only tickers listed in the universe
+   may be traded.") is checked in its reworded form. Twins: delete one sentence
+   from the briefing and the check fails; swap the objective of another cell and
+   it fails; **move one sentence out of the briefing and into the response
+   format** (the rendered prompt still contains it) and it fails.
 4. **One place states the rules.** `boundaries_from` is the only code that
    writes rule wording, and `render_rulebook` is deleted. Mechanism for "agent/
    defines no rule text": a test reads the source of every `.py` file under
@@ -811,6 +861,8 @@ changes; "call" means only the way the code is called changes.
 | `tests/test_engine.py`, `tests/test_engine_contract.py`, `tests/test_transcript.py`, `tests/golden_run.py` | none | none. They use `agent_prompt_id="none"` with default conditions; the stub returns the same `BRIEFING` for any conditions, so `art.transcript.briefing == BRIEFING` still holds |
 
 New tests (not changes) are the ones named in the acceptance checks.
+`test_core_wall.py::_llm_run` passes `CONDITIONS` from `tests/golden_run.py`
+(`agent_prompt_id="none"`), so the new mismatch check does not fire there.
 
 ## Files changed
 

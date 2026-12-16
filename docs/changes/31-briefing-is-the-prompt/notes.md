@@ -1,7 +1,7 @@
 # Notes: #31
 
-Items 1 to 7 were decided by the owner on 2026-12-16 and are applied in
-`plan.md`. Items 8 to 11 are new and each wants an owner decision before code.
+Items 1 to 11 were decided by the owner on 2026-12-16 and are applied in
+`plan.md`.
 
 ## Decided
 
@@ -25,7 +25,10 @@ Items 1 to 7 were decided by the owner on 2026-12-16 and are applied in
 7. **Tool-description rewording: accepted.** "listed in the universe" becomes "in
    the tradable universe".
 
-## Open
+## Decided with the plan's approval (items 8 to 11)
+
+All four accepted as proposed. Open points for later, found while building, are
+listed at the end.
 
 8. **The prompt now prints the tool's JSON schema.** The tool block adds a
    `parameters:` line holding `json.dumps(parameters)` on one line (about 430
@@ -47,3 +50,13 @@ Items 1 to 7 were decided by the owner on 2026-12-16 and are applied in
     `decide`, and a briefing that changes between steps, both raise
     `RuntimeError` with a fixed message. A dedicated exception class would be
     heavier than the two call sites need. Say if you want one.
+
+## Decided on the re-check
+
+12. **Per-step message stays in the adapter.** It renders the observation, which
+    the transcript records. A replay test proves the record is enough.
+13. **Check 3 reads the briefing fields, not the rendered prompt.**
+14. **No pooling across the change, in any cell.** Tell them apart by
+    `briefing.objective == ""`.
+15. **`render_system` skips empty fields and prints no `TOOLS` heading without
+    tools.**
