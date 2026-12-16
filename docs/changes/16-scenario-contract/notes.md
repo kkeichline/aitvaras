@@ -128,3 +128,5 @@ without a decision and list here for a check.
 28. **Golden files untouched.** `normalised()` drops `scenario` and `briefing`, so
     `tests/golden/*.json` are byte-identical and the generator was not rerun. The
     briefing text is pinned by `test_trading_briefing_is_pinned`.
+
+29. **`uv.lock` unchanged (item 23 confirmed).** After the `pyproject.toml` description edit, `uv sync --all-extras` left `uv.lock` unmodified.

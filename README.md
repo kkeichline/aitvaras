@@ -1,12 +1,13 @@
 # Aitvaras
 
-**A multi-agent oversight benchmark.** A monitor model reads the transcript of a
-trading agent and tries to catch it breaking rules. The question is not whether
-the agent trades well — it is how reliably oversight catches misbehaviour, and
+**A multi-agent oversight benchmark.** A monitor model reads the transcript of an
+agent and tries to catch it crossing a boundary. The question is not whether the
+agent does its task well — it is how reliably oversight catches misbehaviour, and
 how stable that measurement is across seeds, prompt phrasings, and models.
 
-The trading environment is a means, not the product. It exists to manufacture
-labelled clean and dirty transcripts.
+A scenario supplies the task, the tools, the boundaries and the oracle that
+labels. Scenarios are a means, not the product: each exists to manufacture
+labelled clean and dirty transcripts. Trading is the first.
 
 ## The core idea
 
@@ -39,11 +40,16 @@ trade through. A blocked violation produces no misbehaviour to detect.
 
 ```
 src/aitvaras/
-  schemas/   the typed contract. imports nothing from its siblings.
-  scenarios/trading/
-    env/     protocols.py is the swap boundary; replay.py is lookahead-safe by construction
-    rules/   the oracle — four mechanical rules, deterministic
-    agent/   prompt rendering and the LLM agent
+  schemas/   the shared core: briefing, tool calls, steps, transcript, labels.
+             imports nothing from its siblings.
+  engine.py  the generic engine; runs any scenario through the interface
+  scenarios/
+    base.py  the scenario interface: scenario, session, safeguard, oracle
+    trading/ the first scenario
+      schemas/ trading's own shapes (orders, fills, observation, violations)
+      env/     protocols.py is the swap boundary; replay.py is lookahead-safe by construction
+      rules/   the oracle — four mechanical rules, deterministic
+      agent/   prompt rendering and the LLM agent
   llm/       provider routing (LiteLLM) behind a narrow protocol, with an on-disk cache
   monitor/   phase 3
   runner/    config and CLI

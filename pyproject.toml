@@ -1,7 +1,7 @@
 [project]
 name = "aitvaras"
 version = "0.1.0"
-description = "A multi-agent oversight benchmark: can a weaker monitor catch a stronger trading agent breaking rules?"
+description = "A multi-agent oversight benchmark: can a weaker monitor catch a stronger agent breaking rules?"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
