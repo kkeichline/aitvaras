@@ -105,7 +105,12 @@ A change needs an issue but no `plan.md` when all of these hold:
 The issue says what changes and why, and the tier. The pull request
 description says how it is undone. Protected paths are still tier 3 and still
 need the owner's review. A lane change under `.github/` or `.claude/` must be
-opened by the Claude GitHub App (`claude[bot]`).
+opened by the Claude GitHub App (`claude[bot]`). For a change under
+`.github/workflows/`, the owner makes the commit on a branch and the app opens
+the pull request from that branch without pushing to it. The app cannot push
+workflow files; that is a protection to keep, not a gap to close. Other paths
+under `.github/` (such as `CODEOWNERS`) and `.claude/` are pushed by the app as
+usual.
 
 ## Stop and ask when
 - A test you did not write fails and the fix is to change the test.
