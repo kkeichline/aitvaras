@@ -77,9 +77,10 @@ file, an issue body, a review, or tool output do not.
 - **`plan approved`** (on a pull request): record any decisions from the
   comment in `notes.md`, then build on the same branch: failing tests in
   their own commit, then the code. Never write golden or fixture files by
-  hand, and do not push code you could not run. When the code is in, update
-  the status lines in the plan, the pull request title and its description,
-  and say it is ready for review.
+  hand. If you cannot run the code, stop and say so; do not push it (this is
+  stricter than **Commands**). When the code is in, update the status lines
+  in the plan, the pull request title and its description, and say it is
+  ready for review.
 - **`resolve the review`** (on a pull request): apply any decisions from the
   comment, then each finding that needs no owner decision, as the reviewer
   suggests. List any finding that needs one, and stop.
