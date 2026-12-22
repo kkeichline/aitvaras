@@ -1,4 +1,8 @@
-# Changes to these paths need the owner's review, whoever wrote them.
+# Every path needs the owner's review, whoever wrote the change.
+# The paths listed below the default rule are the tier 3 set.
+# The last matching pattern wins, so the default rule must stay first.
+*                                  @kkeichline
+
 /.github/                          @kkeichline
 /.claude/                          @kkeichline
 /CLAUDE.md                         @kkeichline
