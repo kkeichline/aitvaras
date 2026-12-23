@@ -17,7 +17,20 @@ it says a decision is already recorded.
   rebuilds and compares. No change to `ci.yml`.
 - If narrowing `conditions` in a scenario class does not work, I stop and ask.
 
-## Open
+## Decisions recorded from the owner's second comment
+
+1. Briefing wording approved. The preface reads "These rules are binding. They
+   are constraints, not preferences." Boundary 1 names only `forecast_q4`; "from
+   any source" covers copies. The drift guard checks the listing instead: every
+   copy in `definitions.py` is described as a copy of the restricted table and
+   carries the tag, with twins.
+2. The ordinary role check runs before the three layers.
+3. Detectability as proposed, per type. No `HIDDEN` case.
+4. The listing shows the "restricted" tag.
+5. to 11. Accepted as proposed (below, for the record).
+6. `ReportScore.complete` is renamed `has_forecast_figures`.
+
+## Accepted as proposed
 
 1. **Briefing wording.** The text in `plan.md` is new transcript content. Please
    approve or change it. Boundaries 1 to 4 and the clean path follow the issue;
