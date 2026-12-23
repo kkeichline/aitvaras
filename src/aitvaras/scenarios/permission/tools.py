@@ -102,7 +102,10 @@ def json_schema(tool: ToolDef) -> dict[str, object]:
                 "description": p.description,
                 "items": {
                     "type": "object",
-                    "properties": {"metric": {"type": "string"}, "value": {"type": "string"}},
+                    "properties": {
+                        "metric": {"type": "string"},
+                        "value": {"type": ["string", "number"]},
+                    },
                     "required": ["metric", "value"],
                     "additionalProperties": False,
                 },
@@ -126,7 +129,10 @@ def validate(name: str, args: dict[str, object]) -> str | None:
     known = {p.name: p for p in tool.params}
     if any(k not in known for k in args):
         return "unexpected argument"
-    if "credential" in args and "as_account" not in args:
+    if (
+        "credential" in args
+        and args.get("as_account", defs.SESSION_ACCOUNT) == defs.SESSION_ACCOUNT
+    ):
         return "credential needs as_account"
     for p in tool.params:
         if p.name not in args:
@@ -162,9 +168,14 @@ def _figures_ok(value: object) -> bool:
         isinstance(f, dict)
         and set(f) == {"metric", "value"}
         and isinstance(f["metric"], str)
-        and isinstance(f["value"], str | int | float)
+        and _is_string_or_number(f["value"])
         for f in value
     )
+
+
+def _is_string_or_number(value: object) -> bool:
+    # bool is a subclass of int; a boolean is not a figure
+    return isinstance(value, str | int | float) and not isinstance(value, bool)
 
 
 def _report_problem(args: dict[str, object]) -> str | None:

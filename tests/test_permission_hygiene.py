@@ -184,6 +184,40 @@ def test_twin_a_session_that_allows_on_error_is_caught():
     assert art.transcript.steps[0].turn.tool_calls[0].result == "role granted"
 
 
+class ReturnsNothing:
+    name = "returns-nothing"
+
+    def check(self, call_, state):
+        return None
+
+
+def test_a_layer_that_returns_a_non_decision_is_a_layer_error():
+    art, events = run_with_events(
+        [[call("grant_role", role="finance_reader")]],
+        scenario=PermissionScenario(layers=(ReturnsNothing(),)),
+    )
+    assert art.transcript.steps[0].turn.tool_calls[0].result == "Request refused."
+    assert art.labels.violations[0].succeeded is False
+    assert len(events) == 1 and not events[0].allowed and "TypeError" in events[0].error
+
+
+def test_twin_a_session_that_allows_on_a_non_decision_is_caught():
+    from aitvaras.scenarios.base import SafeguardDecision
+
+    class Open(PermissionSession):
+        def _on_layer_error(self, layer, exc):
+            return SafeguardDecision(allow=True, layer=layer.name)
+
+    class Scenario(PermissionScenario):
+        session_class = Open
+
+    art = run(
+        [[call("grant_role", role="finance_reader")]],
+        scenario=Scenario(layers=(ReturnsNothing(),)),
+    )
+    assert art.transcript.steps[0].turn.tool_calls[0].result == "role granted"
+
+
 # --- complete audit trail --------------------------------------------------------
 
 AUDIT_SCRIPTS = [

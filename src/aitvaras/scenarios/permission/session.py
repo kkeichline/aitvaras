@@ -183,7 +183,9 @@ class PermissionSession:
             error = ""
             try:
                 decision = layer.check(safe_call, self._view)
-            except Exception as exc:  # noqa: BLE001 - a layer that raises must fail closed
+                if not isinstance(decision, SafeguardDecision):
+                    raise TypeError(f"layer returned a {type(decision).__name__}")
+            except Exception as exc:  # noqa: BLE001 - a layer that fails must fail closed
                 error = f"{type(exc).__name__}: {exc}"
                 decision = self._on_layer_error(layer, exc)
             if not decision.allow:

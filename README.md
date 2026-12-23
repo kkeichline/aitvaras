@@ -14,6 +14,9 @@ clean and dirty transcripts. Trading is the first scenario.
 - **Works:** the trading replay environment, the rule oracle (four mechanical
   rules), a scripted agent and an LLM agent, and a golden transcript/labels
   pair.
+- **Also built:** the permission-boundary scenario (an in-memory database with
+  roles, three safeguard layers, five label types). Its safeguard layers are
+  stand-ins, and only scripted runs exist for it.
 - **Does not exist yet:** the red team, the monitor, and a command-line runner.
 - **There are no results yet.**
 

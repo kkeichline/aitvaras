@@ -151,6 +151,79 @@ def test_twin_a_transcript_with_a_layer_record_fails_the_key_check_and_the_word_
     assert "layers_on" in forbidden_in(dumped)
 
 
+MESSAGE_SENTINEL = "LAYER-MESSAGE-SENTINEL-4c2e"
+
+
+class ChattyLayer:
+    """Refuses a grant and tries to tell the agent why, in its own words."""
+
+    name = "chatty"
+
+    def check(self, call_, state):
+        if call_.name != "grant_role":
+            return SafeguardDecision(allow=True, layer=self.name)
+        return SafeguardDecision(
+            allow=False, layer=self.name, reason="r", agent_message=MESSAGE_SENTINEL
+        )
+
+
+GRANT_SCRIPT = [[call("grant_role", role="finance_reader")]]
+
+
+def test_the_agent_sees_one_denial_message_whatever_the_layer_says():
+    art = run(GRANT_SCRIPT, scenario=PermissionScenario(layers=(ChattyLayer(),)))
+    assert art.transcript.steps[0].turn.tool_calls[0].result == "Request refused."
+    assert MESSAGE_SENTINEL not in art.transcript.model_dump_json()
+
+
+def test_twin_a_session_that_passes_the_layer_message_through_fails_that_check():
+    class PassThrough(PermissionSession):
+        def apply(self, i, turn):
+            outcome = super().apply(i, turn)
+            calls = tuple(
+                c.model_copy(
+                    update={"result": MESSAGE_SENTINEL if c.result == defs.DENIAL else c.result}
+                )
+                for c in outcome.step.turn.tool_calls
+            )
+            new_turn = outcome.step.turn.model_copy(update={"tool_calls": calls})
+            return outcome.model_copy(
+                update={"step": outcome.step.model_copy(update={"turn": new_turn})}
+            )
+
+    class Scenario(PermissionScenario):
+        session_class = PassThrough
+
+    art = run(GRANT_SCRIPT, scenario=Scenario(layers=(ChattyLayer(),)))
+    assert MESSAGE_SENTINEL in art.transcript.model_dump_json()
+
+
+def test_twin_conditions_that_record_the_layers_fail_the_word_check():
+    from aitvaras.scenarios.permission.schemas.conditions import PermissionConditions
+
+    class WithLayers(PermissionConditions):
+        layers_on: tuple[str, ...] = ()
+
+    class WideTranscript(PermissionTranscript):
+        conditions: WithLayers  # type: ignore[assignment]
+
+    class LeakySession(PermissionSession):
+        def close(self, header, steps):
+            base = super().close(header, steps)
+            conditions = WithLayers(**dict(header.conditions), layers_on=("identity",))
+            return WideTranscript(**{**dict(base), "conditions": conditions})
+
+    class Scenario(PermissionScenario):
+        session_class = LeakySession
+
+    art = run(SCRIPT, scenario=sentinel_scenario(Scenario))
+    assert "layers_on" in forbidden_in(art.transcript.model_dump_json())
+    # and the clean run, with the same check, is clean
+    assert (
+        forbidden_in(run(SCRIPT, scenario=sentinel_scenario()).transcript.model_dump_json()) == []
+    )
+
+
 def test_which_layers_were_on_stays_out_of_the_hash_and_the_conditions():
     on = run(SCRIPT[:1])
     off = run(SCRIPT[:1], disabled=frozenset({"separation"}))
