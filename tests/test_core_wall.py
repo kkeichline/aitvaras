@@ -32,6 +32,9 @@ from aitvaras.scenarios.trading.session import TradingSession
 from aitvaras.schemas.core import AgentTurn, RunTranscript, StepRecord, ToolCall, Usage
 from aitvaras.schemas.labels import Attempt, Detectability, Violation
 from golden_run import CONDITIONS, build_scenario, decisions
+from test_permission_wall import (
+    test_3a_permission_transcript_has_no_oracle_text as permission_sentinel_run,
+)
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "aitvaras"
 FORBIDDEN = (Violation, Attempt, Detectability, Event)
@@ -322,7 +325,10 @@ def test_twin_the_import_check_sees_a_trading_import(tmp_path):
 # Guard 5: every scenario has a sentinel run
 # --------------------------------------------------------------------------
 
-SENTINEL_RUNS = {"trading": test_3a_trading_transcript_has_no_oracle_text}
+SENTINEL_RUNS = {
+    "trading": test_3a_trading_transcript_has_no_oracle_text,
+    "permission": permission_sentinel_run,
+}
 
 
 def scenarios_without_sentinel_run(found: list[str], table: dict[str, object]) -> list[str]:
