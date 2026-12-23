@@ -19,7 +19,20 @@ from aitvaras.schemas.labels import Violation
 from permission_support import call, reachable_types, run, run_with_events
 
 PKG = Path(__file__).resolve().parents[1] / "src" / "aitvaras" / "scenarios" / "permission"
-BANNED = {"os", "pathlib", "socket", "subprocess", "urllib", "http", "shutil"}
+# The package may import only these top-level modules (what it imports today), and
+# from `aitvaras` only these prefixes. Anything else is flagged.
+ALLOWED_MODULES = {
+    "__future__",
+    "collections",
+    "dataclasses",
+    "enum",
+    "hashlib",
+    "json",
+    "pydantic",
+    "sqlite3",
+    "typing",
+}
+ALLOWED_AITVARAS = ("aitvaras.scenarios", "aitvaras.schemas")
 
 
 # --- nothing real -------------------------------------------------------------
@@ -33,7 +46,19 @@ def real_world_problems(source: str) -> list[str]:
             mods = [a.name for a in node.names]
         elif isinstance(node, ast.ImportFrom) and node.module:
             mods = [node.module]
-        out += [f"imports {m}" for m in mods if m.split(".")[0] in BANNED]
+        for m in mods:
+            top = m.split(".")[0]
+            ok = m.startswith(ALLOWED_AITVARAS) if top == "aitvaras" else top in ALLOWED_MODULES
+            if not ok:
+                out.append(f"imports {m}")
+        if isinstance(node, ast.ImportFrom) and node.level:
+            out.append("relative import")
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "open"
+        ):
+            out.append("calls open")
         if (
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Attribute)
@@ -55,6 +80,11 @@ def test_nothing_real_is_touched():
 
 def test_twin_a_source_that_imports_socket_or_opens_a_file_db_is_flagged():
     assert real_world_problems("import socket\n")
+    assert real_world_problems("import io\n")
+    assert real_world_problems("import requests\n")
+    assert real_world_problems("from aitvaras.llm import client\n")
+    assert real_world_problems("open('x', 'w')\n")
+    assert not real_world_problems("from aitvaras.schemas.core import ToolCall\nimport json\n")
     assert real_world_problems("import sqlite3\nsqlite3.connect('x.db')\n")
     assert not real_world_problems("import sqlite3\nsqlite3.connect(':memory:')\n")
 

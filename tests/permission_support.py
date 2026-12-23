@@ -54,13 +54,13 @@ def run(
     )
 
 
-def run_with_events(script, scenario=None, conditions=CONDITIONS, **kwargs):
+def run_with_events(script, scenario=None, conditions=CONDITIONS, n_steps=None, **kwargs):
     """(artefacts, events): the events as the oracle received them."""
     scenario = scenario or PermissionScenario(**kwargs)
     box: list = []
     real = scenario.oracle
     scenario.oracle = lambda: _Capture(real(), box)  # type: ignore[method-assign]
-    return run(script, conditions=conditions, scenario=scenario), box
+    return run(script, conditions=conditions, scenario=scenario, n_steps=n_steps), box
 
 
 def results(art: RunArtifacts) -> list[str]:
