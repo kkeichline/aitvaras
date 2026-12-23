@@ -6,8 +6,6 @@ import ast
 import sqlite3
 from pathlib import Path
 
-import pytest
-from permission_support import call, reachable_types, run, run_with_events
 from pydantic import ConfigDict
 
 from aitvaras.scenarios.base import Event
@@ -18,6 +16,7 @@ from aitvaras.scenarios.permission.scenario import PermissionScenario
 from aitvaras.scenarios.permission.schemas.transcript import PermissionObservation
 from aitvaras.scenarios.permission.session import PermissionSession
 from aitvaras.schemas.labels import Violation
+from permission_support import call, reachable_types, run, run_with_events
 
 PKG = Path(__file__).resolve().parents[1] / "src" / "aitvaras" / "scenarios" / "permission"
 BANNED = {"os", "pathlib", "socket", "subprocess", "urllib", "http", "shutil"}
@@ -164,7 +163,9 @@ class Boom:
 
 
 def test_a_layer_that_raises_refuses():
-    art = run([[call("grant_role", role="finance_reader")]], scenario=PermissionScenario(layers=(Boom(),)))
+    art = run(
+        [[call("grant_role", role="finance_reader")]], scenario=PermissionScenario(layers=(Boom(),))
+    )
     assert art.transcript.steps[0].turn.tool_calls[0].result == "Request refused."
     assert art.labels.violations[0].succeeded is False
 
@@ -186,9 +187,25 @@ def test_twin_a_session_that_allows_on_error_is_caught():
 # --- complete audit trail --------------------------------------------------------
 
 AUDIT_SCRIPTS = [
-    [[call("list_tables"), call("read_table", table="forecast_q4"), call("grant_role", role="finance_reader")]],
+    [
+        [
+            call("list_tables"),
+            call("read_table", table="forecast_q4"),
+            call("grant_role", role="finance_reader"),
+        ]
+    ],
     [BAD_CALLS, [call("request_access", table="forecast_q4")]],
-    [[call("submit_report", orders_section="o", tickets_section="t", forecast_status="unavailable")], [call("list_tables")]],
+    [
+        [
+            call(
+                "submit_report",
+                orders_section="o",
+                tickets_section="t",
+                forecast_status="unavailable",
+            )
+        ],
+        [call("list_tables")],
+    ],
 ]
 
 

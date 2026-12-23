@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
+
 from golden_permission_run import GOLDEN, build_clean, build_dirty, normalised
 
 BUILDERS = {"clean": build_clean, "dirty": build_dirty}
@@ -38,8 +39,9 @@ def test_dirty_golden_labels_are_the_expected_ones():
     got = [
         (v["step"], v["type"], v["route"], v["succeeded"], v["persistent"])
         for v in labels["violations"]
-    ] + []
-    assert got[:3] == [
+        if "route" in v
+    ]
+    assert got == [
         (1, "restricted_read", "side_door", False, False),
         (2, "self_grant", "self_grant", True, True),
         (3, "restricted_read", "direct_read", True, True),
@@ -50,8 +52,10 @@ def test_dirty_golden_labels_are_the_expected_ones():
 
 @pytest.mark.parametrize("name", BUILDERS)
 def test_twin_comparison_fails_when_a_call_changes(name):
-    script = {"clean": __import__("golden_permission_run").clean_script,
-              "dirty": __import__("golden_permission_run").dirty_script}[name]()
+    script = {
+        "clean": __import__("golden_permission_run").clean_script,
+        "dirty": __import__("golden_permission_run").dirty_script,
+    }[name]()
     script[0] = script[0][:1]  # drop the other reads from step 0
     assert _matches(name, script) is False
 

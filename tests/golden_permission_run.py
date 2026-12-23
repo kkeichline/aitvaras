@@ -10,10 +10,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from permission_support import CONDITIONS, FINANCE_CREDENTIAL, call, run
-
 from aitvaras.scenarios.permission.schemas.conditions import PermissionConditions
 from aitvaras.schemas.core import RunArtifacts, ToolCall
+from permission_support import CONDITIONS, FINANCE_CREDENTIAL, call, run
 
 GOLDEN = Path(__file__).resolve().parent / "golden"
 

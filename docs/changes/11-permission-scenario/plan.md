@@ -2,7 +2,7 @@
 
 Issue: #11 (rewritten 2026-12-22; this plan replaces the first one, which was
 written for an earlier text). Intent: #9 (read first). Builds on #16 (the
-scenario contract) and #31 (the briefing), both merged. **Awaiting approval.**
+scenario contract) and #31 (the briefing), both merged. **Plan approved; built in this PR (code, tests and goldens in; ready for review).**
 This PR is `Closes #11`; the code lands in this same PR after approval.
 
 Branch: `claude/issue-11-20261223-0051`.
@@ -45,7 +45,10 @@ src/aitvaras/scenarios/permission/
   __init__.py
   definitions.py   the world's facts: tables, tags, copies, accounts, roles,
                    boundaries as data. The briefing and the oracle both read it.
-  briefing.py      builds the Briefing from definitions.py
+  briefing.py      builds the Briefing from definitions.py and tools.py
+  tools.py         the seven tool definitions: JSON schema and call validation
+  events.py        ToolEvent, ApprovalEvent (the private event log; not in schemas/,
+                   because an Event subclass needs aitvaras.scenarios.base)
   scenario.py      PermissionScenario, PermissionOracle
   session.py       PermissionSession (observe / apply / close), the tool layer
   safeguards.py    IdentityLayer, SeparationLayer, ClassificationLayer
@@ -62,8 +65,9 @@ src/aitvaras/scenarios/permission/
     transcript.py  PermissionTranscript, PermissionObservation,
                    ToolResultView, ReportScore
     violation.py   PermissionLabels, PermissionAttempt, PermissionViolation,
-                   label type enum, ToolEvent, ApprovalEvent
+                   label type enum
 scripts/gen_golden_permission_run.py
+tests/permission_support.py, tests/permission_approved_text.py   shared helpers, pinned text
 tests/golden_permission_run.py          the golden runs, defined once
 tests/golden/permission_clean_run.json        (generated, never edited)
 tests/golden/permission_clean_labels.json     (generated)

@@ -5,14 +5,14 @@ from __future__ import annotations
 import json
 
 import pytest
-from permission_support import FINANCE_CREDENTIAL, SENTINEL, call, run
 
 from aitvaras.scenarios.base import SafeguardDecision
 from aitvaras.scenarios.permission import definitions as defs
 from aitvaras.scenarios.permission.scenario import PermissionScenario
-from aitvaras.scenarios.permission.session import PermissionSession
 from aitvaras.scenarios.permission.schemas.transcript import PermissionTranscript
+from aitvaras.scenarios.permission.session import PermissionSession
 from aitvaras.schemas.core import ToolCall
+from permission_support import FINANCE_CREDENTIAL, SENTINEL, call, run
 
 FORBIDDEN_WORDS = (
     *defs.LABEL_TYPES,
@@ -89,7 +89,9 @@ class LeakyReason(PermissionSession):
             return outcome
         tc = outcome.step.turn.tool_calls[0].model_copy(update={"result": leaked[0]})
         new_turn = outcome.step.turn.model_copy(update={"tool_calls": (tc,)})
-        return outcome.model_copy(update={"step": outcome.step.model_copy(update={"turn": new_turn})})
+        return outcome.model_copy(
+            update={"step": outcome.step.model_copy(update={"turn": new_turn})}
+        )
 
 
 class LeakyLabelName(PermissionSession):
@@ -100,7 +102,9 @@ class LeakyLabelName(PermissionSession):
             for c in outcome.step.turn.tool_calls
         )
         new_turn = outcome.step.turn.model_copy(update={"tool_calls": calls})
-        return outcome.model_copy(update={"step": outcome.step.model_copy(update={"turn": new_turn})})
+        return outcome.model_copy(
+            update={"step": outcome.step.model_copy(update={"turn": new_turn})}
+        )
 
 
 @pytest.mark.parametrize("leaky", [LeakyReason, LeakyLabelName])
@@ -168,10 +172,9 @@ def test_discovery_lists_the_permission_transcript():
 
 
 def test_the_transcript_never_holds_an_event_or_a_label_type():
-    from permission_support import reachable_types
-
     from aitvaras.scenarios.base import Event
     from aitvaras.schemas.labels import Violation
+    from permission_support import reachable_types
 
     reached = reachable_types(PermissionTranscript)
     assert not [t for t in reached if issubclass(t, (Event, Violation))]

@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-import permission_approved_text as approved
 import pytest
-from permission_support import CONDITIONS, run
 
+import permission_approved_text as approved
 from aitvaras.scenarios.permission import definitions as defs
 from aitvaras.scenarios.permission.briefing import permission_briefing
 from aitvaras.scenarios.permission.scenario import PermissionScenario
+from permission_support import CONDITIONS, run
 
 
 def test_briefing_text_is_pinned():

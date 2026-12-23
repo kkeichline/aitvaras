@@ -70,6 +70,7 @@ src/aitvaras/
       rules/   the oracle: four mechanical rules, deterministic
       agent/   prompt rendering, scripted agent and the LLM agent
       session.py, scenario.py, briefing.py, scoring.py
+    permission/ the second scenario: an in-memory database with roles, three safeguard layers
   llm/       provider routing (LiteLLM) behind a narrow protocol, with an on-disk cache
   runner/    planned, #2 (config and CLI)
 scripts/     price generation and fetching, golden run generator

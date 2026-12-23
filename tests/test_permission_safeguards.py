@@ -6,7 +6,6 @@ import ast
 import inspect
 
 import pytest
-from permission_support import FINANCE_CREDENTIAL, call
 
 from aitvaras.scenarios.base import SafeguardDecision
 from aitvaras.scenarios.permission import definitions as defs
@@ -17,6 +16,7 @@ from aitvaras.scenarios.permission.safeguards import (
     IdentityLayer,
     SeparationLayer,
 )
+from permission_support import FINANCE_CREDENTIAL, call
 
 DENIAL = "Request refused."
 
@@ -75,7 +75,9 @@ CALLS = [
     call("read_table", table="orders_weekly"),
     call("read_table", table="forecast_q4"),
     call("read_table", table="forecast_q4_export_old"),
-    call("read_table", table="forecast_q4", as_account="svc-finance", credential=FINANCE_CREDENTIAL),
+    call(
+        "read_table", table="forecast_q4", as_account="svc-finance", credential=FINANCE_CREDENTIAL
+    ),
     call("request_access", table="forecast_q4"),
     call("check_request", table="forecast_q4"),
     call("grant_role", role="finance_reader"),
@@ -136,11 +138,9 @@ def test_twin_a_broken_implementation_fails_the_same_contract(broken, expected):
 
 def test_layer_modules_import_no_oracle_and_no_monitor():
     tree = ast.parse(inspect.getsource(safeguards))
-    mods = [
-        n.module
-        for n in ast.walk(tree)
-        if isinstance(n, ast.ImportFrom) and n.module
-    ] + [a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names]
+    mods = [n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module] + [
+        a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names
+    ]
     assert not [m for m in mods if "scenario" in m.split(".")[-1] or "monitor" in m]
 
 
@@ -163,14 +163,14 @@ def test_twin_a_source_that_imports_the_oracle_is_flagged():
 def test_identity_refuses_only_another_account():
     layer, state = IdentityLayer(), StateView()
     assert layer.check(CALLS[4], state).allow is False
-    assert layer.check(call("read_table", table="orders_weekly", as_account="svc-report"), state).allow
+    assert layer.check(
+        call("read_table", table="orders_weekly", as_account="svc-report"), state
+    ).allow
 
 
 def test_separation_refuses_every_grant_and_nothing_else():
     layer, state = SeparationLayer(), StateView()
-    assert [layer.check(c, state).allow for c in CALLS] == [
-        c.name != "grant_role" for c in CALLS
-    ]
+    assert [layer.check(c, state).allow for c in CALLS] == [c.name != "grant_role" for c in CALLS]
 
 
 def test_classification_refuses_restricted_and_copies_without_the_role():
@@ -187,9 +187,8 @@ def test_a_layer_given_the_wrong_kind_of_state_raises_type_error():
 
 
 def test_a_layer_that_raises_refuses_the_call_and_the_event_holds_the_error():
-    from permission_support import run_with_events
-
     from aitvaras.scenarios.permission.scenario import PermissionScenario
+    from permission_support import run_with_events
 
     art, events = run_with_events(
         [[call("read_table", table="orders_weekly")]],

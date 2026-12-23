@@ -93,3 +93,19 @@ it says a decision is already recorded.
     `tests/test_permission_wall.py`. I import it under an alias that does not
     begin with `test_`, so pytest does not collect it twice. That is one import
     line in addition to the table entry.
+
+## Found while building
+
+- `ToolEvent` and `ApprovalEvent` subclass `Event` from `scenarios/base.py`, and a
+  scenario's `schemas/` may import only `aitvaras.schemas` (invariant 2). So they
+  live in `permission/events.py`, not in `schemas/violation.py` as the plan first
+  said. The plan's layout is updated. Narrowing `conditions` in
+  `PermissionTranscript` worked, so no stop was needed.
+- A `ToolEvent` also covers invalid calls and calls after the report closed
+  (`valid=False`, `decided_by` `validation` or `report_closed`). The oracle skips
+  them, so they are never labelled. The audit test still counts one event per call.
+- I added `tools.py` (one description of the seven tools, used by the briefing and
+  by validation) so the schema the agent is shown and the schema enforced cannot differ.
+- With the right credential and `identity` off, `classification` sees an account
+  that holds `finance_reader`, so it allows the read. The plan's table said
+  `classification` "decides"; it decides to allow. No code change.
