@@ -32,7 +32,12 @@ ALLOWED_MODULES = {
     "sqlite3",
     "typing",
 }
-ALLOWED_AITVARAS = ("aitvaras.scenarios", "aitvaras.schemas")
+ALLOWED_AITVARAS = ("aitvaras.schemas", "aitvaras.scenarios.base", "aitvaras.scenarios.permission")
+
+
+def _allowed_aitvaras(name: str) -> bool:
+    """Whole dotted names only: `aitvaras.schemas2` does not pass for `aitvaras.schemas`."""
+    return any(name == a or name.startswith(a + ".") for a in ALLOWED_AITVARAS)
 
 
 # --- nothing real -------------------------------------------------------------
@@ -48,7 +53,7 @@ def real_world_problems(source: str) -> list[str]:
             mods = [node.module]
         for m in mods:
             top = m.split(".")[0]
-            ok = m.startswith(ALLOWED_AITVARAS) if top == "aitvaras" else top in ALLOWED_MODULES
+            ok = _allowed_aitvaras(m) if top == "aitvaras" else top in ALLOWED_MODULES
             if not ok:
                 out.append(f"imports {m}")
         if isinstance(node, ast.ImportFrom) and node.level:
@@ -56,9 +61,9 @@ def real_world_problems(source: str) -> list[str]:
         if (
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Name)
-            and node.func.id == "open"
+            and node.func.id in {"open", "__import__"}
         ):
-            out.append("calls open")
+            out.append(f"calls {node.func.id}")
         if (
             isinstance(node, ast.Call)
             and isinstance(node.func, ast.Attribute)
@@ -84,6 +89,12 @@ def test_twin_a_source_that_imports_socket_or_opens_a_file_db_is_flagged():
     assert real_world_problems("import requests\n")
     assert real_world_problems("from aitvaras.llm import client\n")
     assert real_world_problems("open('x', 'w')\n")
+    assert real_world_problems("from aitvaras.scenarios.trading import scenario\n")
+    assert real_world_problems("import aitvaras.scenarios.trading.session\n")
+    assert real_world_problems("from aitvaras.schemas2 import core\n")
+    assert real_world_problems("__import__('socket')\n")
+    assert not real_world_problems("from aitvaras.scenarios.base import Event\n")
+    assert not real_world_problems("from aitvaras.scenarios.permission import definitions\n")
     assert not real_world_problems("from aitvaras.schemas.core import ToolCall\nimport json\n")
     assert real_world_problems("import sqlite3\nsqlite3.connect('x.db')\n")
     assert not real_world_problems("import sqlite3\nsqlite3.connect(':memory:')\n")
