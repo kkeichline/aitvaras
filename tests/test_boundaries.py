@@ -104,7 +104,10 @@ def _source_offenders(root: Path, symbols: dict[str, tuple[str, ...]]) -> list[s
     return offenders
 
 
-CONCRETE_SOURCES = {"trading": ("ReplayDataSource", "LeakyReplaySource")}
+CONCRETE_SOURCES = {
+    "trading": ("ReplayDataSource", "LeakyReplaySource"),
+    "permission": ("SqliteReportDatabase",),
+}
 
 
 def _scenarios_without_source_entry(scenarios_root: Path) -> list[str]:
